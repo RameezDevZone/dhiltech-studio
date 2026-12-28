@@ -1659,6 +1659,12 @@ describe("📰 content plan rhythm", () => {
       assert.ok(logs.some((l) => /trying again in 15 minutes/.test(l)));
       assert.deepEqual((await content.dueItems()).map((i) => i.id), [], "not due again until 15 minutes pass");
       assert.deepEqual((await content.dueItems(new Date(Date.now() + 16 * 60_000))).map((i) => i.id), ["c-test-fails"]);
+      // Failing for more than an hour: still retried, but it no longer keeps the host awake.
+      const later = Date.parse((await content.getItem("c-test-later")).plannedFor);
+      await db.collection("content").updateOne({ _id: "c-test-fails" }, { $set: { nextTryAt: new Date(Date.parse(past) + 30 * 60_000) } });
+      assert.equal((await content.nextApprovedAt()).getTime(), Date.parse(past) + 30 * 60_000);
+      await db.collection("content").updateOne({ _id: "c-test-fails" }, { $set: { nextTryAt: new Date(Date.parse(past) + 2 * 3_600_000) } });
+      assert.equal((await content.nextApprovedAt()).getTime(), later);
       // Unapprove: back to a draft, nothing goes out.
       await content.unapproveItem("c-test-later");
       assert.equal((await content.getItem("c-test-later")).status, "drafted");

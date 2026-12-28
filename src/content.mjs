@@ -662,9 +662,14 @@ export async function dueItems(at = new Date()) {
   return list.filter((i) => Date.parse(i.plannedFor) <= at.getTime() && !(i.nextTryAt && new Date(i.nextTryAt) > at)).map(out);
 }
 
+// A failed item is tried again every 15 minutes, but only its first hour is worth keeping the host awake for:
+// a digest linking an unpublished guide retried for days and the host never slept (found 2026-12-28).
+// After that it is still tried whenever the Studio is on.
+const RETRY_AWAKE_MS = 60 * 60_000;
+
 /** The earliest approved item still to go out (wakes the AWS host). */
 export async function nextApprovedAt() {
-  const list = await (await items()).find({ status: "approved" }).toArray();
+  const list = (await (await items()).find({ status: "approved" }).toArray()).filter((i) => !i.nextTryAt || new Date(i.nextTryAt).getTime() - Date.parse(i.plannedFor) <= RETRY_AWAKE_MS);
   const times = list.map((i) => Math.max(Date.parse(i.plannedFor), i.nextTryAt ? new Date(i.nextTryAt).getTime() : 0)).filter(Number.isFinite);
   return times.length ? new Date(Math.min(...times)) : null;
 }
