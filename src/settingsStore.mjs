@@ -162,6 +162,23 @@ export async function makeYouTubePublicOnce() {
   return true;
 }
 
+/**
+ * After moving one app's old Studio in: the settings every app shares (AI keys, storage, the MCP
+ * token) go from that app's database to the company's, where the company has none yet.
+ */
+export async function shareSettings() {
+  const [mine, company] = await Promise.all([readFrom(col), readFrom(companyCol)]);
+  const patch = {};
+  for (const f of SETTINGS_SCHEMA) {
+    if (!f.shared) continue;
+    const from = f.type === "secret" ? mine.secrets : mine.values;
+    const has = f.type === "secret" ? company.secrets[f.id] : company.values[f.id];
+    if ((has === undefined || has === "") && from[f.id] !== undefined && from[f.id] !== "") patch[f.id] = from[f.id];
+  }
+  if (Object.keys(patch).length) await saveSettings(patch, { by: "moved in" });
+  return Object.keys(patch);
+}
+
 // Old .secrets/tokens.json (before MongoDB) moves in once.
 export async function migrateLegacyTokens() {
   if (!existsSync(paths.legacyTokens) || !(await claimOnce("legacy-tokens"))) return false;

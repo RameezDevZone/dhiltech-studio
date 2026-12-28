@@ -161,6 +161,42 @@ describe("the server", () => {
     const r = await fetch(`${base}/api/apps`, { method: "POST", body: JSON.stringify({ name: "Evil" }) });
     assert.equal(r.status, 403);
   });
+  it("wakes the host for the next app's post even when another app has one long overdue", async () => {
+    const soon = new Date(Date.now() + 2 * 3600e3).toISOString();
+    const mk = (id, date) => inApp(id, async () => { const p = await queue.createPost({ title: "Wake", date, assets: [{ id: "renders/x.png", format: "square" }] }); await (await getDb()).collection("posts").updateOne({ _id: p.id }, { $set: { status: "approved" } }); return p.id; });
+    const [old, next] = [await mk("skillstar", new Date(Date.now() - 5 * 86400e3).toISOString()), await mk("dhil-ludo", soon)];
+    const r = await (await fetch(`${base}/internal/idle`)).json();
+    await inApp("skillstar", () => queue.deletePost(old));
+    await inApp("dhil-ludo", () => queue.deletePost(next));
+    assert.ok(Date.parse(r.nextWakeAt) > Date.now(), r.nextWakeAt);
+    assert.ok(Date.parse(r.nextWakeAt) <= Date.parse(soon), r.nextWakeAt);
+  });
+  it("shares a moved-in app's AI keys once, and never overwrites the company's", async () => {
+    const { seal } = await import("../src/secretbox.mjs");
+    await inApp("skillstar", async () => (await getDb()).collection("secrets").insertOne({ _id: "setting:ai.gemini.key", value: seal("old-gemini") }));
+    assert.deepEqual(await inApp("skillstar", () => store.shareSettings()), ["ai.gemini.key"]);
+    await inApp("dhil-ludo", async () => { await store.refreshSettings(); assert.equal(settings.ai.gemini.apiKey, "old-gemini"); });
+    assert.deepEqual(await inApp("skillstar", () => store.shareSettings()), []);
+    await inApp("skillstar", () => store.saveSettings({ "ai.gemini.key": null }));
+  });
+  it("takes over a Facebook Page token handed over in the environment, once, and keeps it sealed", async () => {
+    const { importPageToken } = await import("../src/publish/meta.mjs");
+    const real = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async (u) => { calls += 1; return new Response(JSON.stringify(/debug_token/.test(u) ? { data: { scopes: ["pages_manage_posts"] } } : { id: "1", name: "Ludo Page", instagram_business_account: { id: "2", username: "ludo" } })); };
+    try {
+      await inApp("dhil-ludo", async () => {
+        assert.equal(await importPageToken({ pageId: "", pageToken: "" }), null);
+        assert.deepEqual(await importPageToken({ pageId: "1", pageToken: "PAGE-TOKEN-1" }), { page: "Ludo Page", instagram: "@ludo" });
+        assert.equal(await importPageToken({ pageId: "1", pageToken: "OTHER" }), null, "never replaces a connection");
+        assert.equal(calls, 2);
+        assert.doesNotMatch(JSON.stringify(await (await getDb()).collection("secrets").find().toArray()), /PAGE-TOKEN/);
+        await store.saveTokens({ meta: null });
+      });
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
   it("keeps files inside their app's folder", async () => {
     for (const p of ["/library/dhil-ludo/..%2Fskillstar%2Fx.png", "/library/nope/x.png", "/library/dhil-ludo/%2e%2e/%2e%2e/package.json"]) assert.ok([403, 404].includes((await fetch(base + p)).status), p);
   });

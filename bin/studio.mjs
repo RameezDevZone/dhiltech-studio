@@ -7,6 +7,7 @@
 //   studio mcp --app <id>        MCP server for Claude Code / Claude Desktop (stdio), one app each
 //   studio import-ludo <posts.json> [media.json] --app dhil-ludo   posts from DHIL Ludo's old Social Studio (docs/moving-in.md)
 //   studio moved-in --app skillstar   run by scripts/move-in-skillstar.sh
+//   studio share-settings --app <id>   its AI keys, storage and MCP token become every app's
 //   studio setup                 .env with a fresh secret key, capture kit, browser, /promo skill
 //   studio doctor                what's configured, what's missing
 //   studio capture web|app       fresh QA screens
@@ -69,6 +70,14 @@ async function main() {
       await saveSettings({ "schedule.auto": false, "storage.driver": "local" }, { by: "moving in" });
       console.log(`${brand.name}: ${(await listPosts()).length} posts here. Posting is OFF (Settings → General → "Post approved items at their time"): turn it on only after the old Studio is switched off, or both would post.`);
       if (settings.brokenSecrets.length) console.log(`These saved keys can't be read with this STUDIO_SECRET_KEY, enter them again: ${settings.brokenSecrets.join(", ")}`);
+      await done();
+      return;
+    }
+    case "share-settings": {
+      await booted();
+      const { shareSettings } = await import("../src/settingsStore.mjs");
+      const ids = await shareSettings();
+      console.log(ids.length ? `Every app can use these now: ${ids.join(", ")}` : "Nothing to share: the shared settings are already there.");
       await done();
       return;
     }

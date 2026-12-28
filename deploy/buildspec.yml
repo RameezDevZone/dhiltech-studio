@@ -1,0 +1,31 @@
+# The live Studio's pipeline (AWS CodePipeline, on every push to main; docs and the README don't
+# trigger it): build the image, run the tests inside it against a throwaway MongoDB, push it,
+# then deploy: wake the host if it sleeps, copy deploy/host/, run deploy.sh, fail unless healthy.
+# ECR_REPO comes from Terraform (the SkillStar repo, skillstar-infra/terraform/studio).
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    DOCKER_BUILDKIT: "1"
+
+phases:
+  pre_build:
+    commands:
+      - cd "$CODEBUILD_SRC_DIR"
+      - command -v jq >/dev/null || dnf install -y -q jq
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPO%%/*}"
+
+  build:
+    commands:
+      - TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:0:12}"
+      # The last image is the layer cache: an ordinary code change only rebuilds the top layers.
+      - docker pull "$ECR_REPO:latest" || true
+      - docker build --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from "$ECR_REPO:latest" -t "$ECR_REPO:$TAG" -t "$ECR_REPO:latest" .
+      # Tests in the image itself (its Chromium, fonts and ffmpeg render the posters).
+      - docker run -d --name test-mongo -p 127.0.0.1:27017:27017 public.ecr.aws/docker/library/mongo:7
+      - for i in $(seq 1 30); do docker exec test-mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break; sleep 2; done
+      - docker run --rm --network host --shm-size 1g -e TEST_MONGO_URL=mongodb://127.0.0.1:27017/ -e STUDIO_TEST_REQUIRE_DB=1 "$ECR_REPO:$TAG" npm test
+      - docker push --all-tags "$ECR_REPO"
+      # "" = no --profile: CodeBuild's own role.
+      - bash deploy/deploy-aws.sh "$TAG" ""

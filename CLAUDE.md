@@ -44,6 +44,8 @@ keep true when changing it. Working on SkillStar? Read `apps/skillstar/CLAUDE.md
   must not power off in the middle. Automatic polling sends `X-Studio-Background: 1`.
 - **Hosting**: beyond localhost it needs `STUDIO_PASSWORD`; `/mcp` needs its token. Keep the host allowlist, the X-Studio header
   check and the login gate. The page audit fetches only the app's own public site (`ownPage` in `src/seoTools.mjs`).
+- **Live host** (docs/hosting.md): sleeps when idle, one wake-up for all apps (`nextWakeAt` skips work overdue > 30 min).
+  `deploy/host/*` is copied on every deploy. This repo is public: no account ids, instance ids or bucket names here.
 - **Renders remember their input** (`extra.spec`, JSON only): ✨ Correct re-renders from it.
 - **Search**: no "request indexing" call to Google (there is no API for normal pages). IndexNow engines are told separately.
 - **WhatsApp**: the official Cloud API only, approved posts only, to the owner's own numbers.

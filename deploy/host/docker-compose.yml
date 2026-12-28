@@ -1,0 +1,54 @@
+# Dhil Tech Studio on its on-demand AWS host. deploy/deploy-aws.sh copies this folder to
+# /opt/studio on every deploy; deploy.sh writes .env; studio.service starts it on every boot
+# and stops it cleanly before the host powers off.
+services:
+  mongo:
+    image: public.ecr.aws/docker/library/mongo:7
+    restart: unless-stopped
+    command: ["--quiet", "--wiredTigerCacheSizeGB", "0.25"]
+    stop_grace_period: 60s
+    volumes:
+      - /data/mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  studio:
+    image: ${STUDIO_IMAGE}
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    user: "1000:1000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # The company database; each app has its own next to it (src/db.mjs).
+      MONGO_URL: mongodb://mongo:27017/dhiltech_studio
+      STUDIO_BIND: 0.0.0.0
+      STUDIO_PORT: "4747"
+    volumes:
+      - /data/library:/studio/library
+
+  caddy:
+    image: skillstar-studio-caddy:local
+    build:
+      context: ./caddy-image
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    environment:
+      ORIGIN_DOMAIN: ${ORIGIN_DOMAIN}
+      ORIGIN_VERIFY_SECRET: ${ORIGIN_VERIFY_SECRET}
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+      AWS_REGION: ${AWS_REGION}
+    volumes:
+      # A directory, not a single file: a replaced single-file mount keeps the old copy.
+      - ./caddy:/etc/caddy:ro
+      # On the data volume, so restarts and a replaced instance reuse the certificate.
+      - /data/caddy:/data

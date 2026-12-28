@@ -73,6 +73,21 @@ export async function connectMeta({ userToken, pageId } = {}) {
   return { page: page.name, pageId: page.id, instagram: ig ? `@${ig.username}` : "not linked (link an Instagram professional account to the Page)" };
 }
 
+/**
+ * A Page token this app already had somewhere else (DHIL Ludo's old Social Studio), handed over once
+ * in the environment: <APP>_META_PAGE_ID and <APP>_META_PAGE_TOKEN. It is checked with Meta and kept
+ * sealed like any other; after that the two values can leave the environment. A connection made in
+ * Settings is never replaced.
+ */
+export async function importPageToken({ pageId, pageToken }) {
+  if (!pageId || !pageToken || (await readTokens()).meta?.pageToken) return null;
+  const page = await call(graph(`/${pageId}`), { params: { access_token: pageToken, fields: "id,name,instagram_business_account{id,username}" } });
+  const ig = page.instagram_business_account || null;
+  const seen = await call(graph("/debug_token"), { params: { input_token: pageToken, access_token: pageToken } }).catch(() => ({}));
+  await saveTokens({ meta: { pageId: page.id, pageName: page.name, pageToken, igUserId: ig?.id || null, igUsername: ig?.username || null, permissions: seen.data?.scopes || [], connectedAt: new Date().toISOString() } });
+  return { page: page.name, instagram: ig ? `@${ig.username}` : null };
+}
+
 // What the Graph API Explorer token must have. pages_read_user_content + instagram_manage_comments
 // read challenge comments (owner's request 2026-11-14); instagram_manage_insights + read_insights
 // read each post's results and pages_manage_engagement sends the owner's comment replies (owner's

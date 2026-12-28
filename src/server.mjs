@@ -91,6 +91,10 @@ const markUse = (req) => {
   if (!isLoopback(req) && req.headers["x-studio-background"] !== "1") lastActivity = Date.now();
 };
 
+// Work overdue by more than this isn't going to happen by itself (studio-idle.sh thinks the same).
+// Reported, it would hide another app's next wake-up, and that app's post would be missed.
+const OVERDUE_MS = 30 * 60 * 1000;
+
 /** Every app's report as one: the host sleeps only when all of them are idle. */
 async function idleReport() {
   const now = Date.now();
@@ -133,7 +137,7 @@ async function appIdle() {
   const asoAt = await nextAsoCheck().catch(() => null);
   const resultsAt = await nextResultsSync().catch(() => null);
   const inboxAt = await nextCommentsCheck().catch(() => null);
-  const wakes = [contentAt && contentAt.getTime(), nextPostAt && Date.parse(nextPostAt), searchAt && searchAt.getTime(), reviewsAt && reviewsAt.getTime(), commentsAt && commentsAt.getTime(), festivalsAt && festivalsAt.getTime(), resultsAt && resultsAt.getTime(), inboxAt && inboxAt.getTime(), asoAt && asoAt.getTime()].filter(Boolean);
+  const wakes = [contentAt && contentAt.getTime(), nextPostAt && Date.parse(nextPostAt), searchAt && searchAt.getTime(), reviewsAt && reviewsAt.getTime(), commentsAt && commentsAt.getTime(), festivalsAt && festivalsAt.getTime(), resultsAt && resultsAt.getTime(), inboxAt && inboxAt.getTime(), asoAt && asoAt.getTime()].filter((t) => t && t > now - OVERDUE_MS);
   return {
     busy: [...runningJobs, ...new Set(capturing), ...(publishing.value ? ["publishing"] : []), ...(searchRunning() ? ["search-check"] : []), ...(reviewsRunning() ? ["play-reviews"] : []), ...(commentsRunning() ? ["challenge-comments"] : []), ...(festivalImportRunning() ? ["festival-dates"] : []), ...(resultsRunning() ? ["post-results"] : []), ...(asoRunning() ? ["store-check"] : []), ...(commentsInboxRunning() ? ["social-comments"] : [])],
     nextPostAt,

@@ -88,6 +88,9 @@ week, keep the app in this repo: [docs/adding-an-app.md](docs/adding-an-app.md).
 connection per app, so Claude can't mix them up. A hosted Studio serves the same tools at `/mcp/<app>` with the
 token from Settings → Access.
 
+## Live
+https://studio.dhiltech.com, on a server that sleeps when nobody uses it: [docs/hosting.md](docs/hosting.md).
+
 ## Moving in from the two old studios
 
 [docs/moving-in.md](docs/moving-in.md): bring the SkillStar Studio database and the DHIL Ludo posts over, then switch the

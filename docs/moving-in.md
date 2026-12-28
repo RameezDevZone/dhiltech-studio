@@ -1,5 +1,7 @@
 # Moving in from the two old studios
 
+For a Studio on your own computer. The hosted one has its own steps, kept with its server setup (docs/hosting.md).
+
 SkillStar Studio (studio.skillstar.in) and the Social Studio in DHIL Ludo's admin panel keep working until
 you switch them off. **The one danger is two studios posting the same approved post.** This order avoids it.
 
