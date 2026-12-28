@@ -1,0 +1,714 @@
+{
+  "name": "DHIL Ludo",
+  "kind": "game",
+  "order": 2,
+  "description": "Eight family board games in one app: Ludo, Snakes & Ladders, Tic-Tac-Toe, Dots & Boxes, Chess, Checkers, Pallankuzhi and Navakankari. Play offline against the computer, on one phone with the family, or online with friends.",
+  "audience": "Adults (18+) who grew up with board games: families in India and Indian families abroad first, then casual board-game players anywhere. Players are worldwide, so name a time zone when an hour matters.",
+  "voice": "Warm and homely, like an uncle opening the board after dinner. Short sentences. A little humour, never hype.",
+  "tagline": "Eight family games in one place",
+  "promise": "One more game, together.",
+  "site": "ludo.dhiltech.com",
+  "siteUrl": "https://ludo.dhiltech.com",
+  "landingPath": "/",
+  "supportEmail": "",
+  "app": {
+    "name": "DHIL Ludo",
+    "playId": "com.dhiltech.ludo",
+    "appStoreId": "6852496347",
+    "country": "in"
+  },
+  "colors": {
+    "primary": "#2C3A86",
+    "accent": "#FFD45E",
+    "orange": "#FFD45E",
+    "coral": "#AE211B",
+    "flame": "#E3A52C",
+    "ink": "#3A2617",
+    "cream": "#FFF8EA",
+    "indigo": "#2C3A86",
+    "amber": "#E3A52C",
+    "pink": "#AE211B",
+    "mint": "#17707A",
+    "sky": "#17707A"
+  },
+  "moods": {
+    "lapis": {
+      "bg": "linear-gradient(180deg,#2C3A86 0%,#1A2358 100%)",
+      "ink": "#FFF8EA",
+      "card": "#FFF8EA",
+      "accent": "#FFD45E"
+    },
+    "teal": {
+      "bg": "linear-gradient(180deg,#17707A 0%,#08373F 100%)",
+      "ink": "#FFF8EA",
+      "card": "#FFF8EA",
+      "accent": "#FFD45E"
+    },
+    "crimson": {
+      "bg": "linear-gradient(180deg,#AE211B 0%,#5E0F0B 100%)",
+      "ink": "#FFF8EA",
+      "card": "#FFF8EA",
+      "accent": "#FFD45E"
+    },
+    "parchment": {
+      "bg": "linear-gradient(180deg,#FFF8EA 0%,#F0D9AB 100%)",
+      "ink": "#3A2617",
+      "card": "#FFFFFF",
+      "accent": "#AE211B"
+    }
+  },
+  "defaultMood": "lapis",
+  "fontSet": "heritage",
+  "cta": "Play at ludo.dhiltech.com",
+  "disclaimer": "Gold and Cowries are game money with no cash value.",
+  "disclaimerWhen": "\\b(gold|cowr(y|ies))\\b",
+  "hashtags": {
+    "brand": "DhilLudo",
+    "audience": [
+      "Ludo",
+      "BoardGames",
+      "FamilyGames",
+      "FamilyTime"
+    ]
+  },
+  "facts": [
+    "Eight games: Ludo, Snakes & Ladders (Saanp Seedhi), Tic-Tac-Toe, Dots & Boxes, Chess, Checkers, Pallankuzhi (Ali Guli Mane) and Navakankari (Nine Men's Morris).",
+    "Offline play against the computer at four levels. No internet needed.",
+    "Pass-and-play with the family on one phone, with no ads during those games.",
+    "Play with friends in a private room: send the link or the room code.",
+    "World Arena: online matches with players around the world; computer players fill the table if nobody joins quickly.",
+    "Boards, dice, pieces and portraits to collect, with festival, national-day, superhero and nature themes.",
+    "Gold is the entry fee for online matches; Cowries buy collectibles. Neither has any cash value.",
+    "Ads never interrupt a game, and one purchase removes banners and full-screen ads.",
+    "Pass-and-play and games against the computer are free. The app is in English."
+  ],
+  "copyRules": {
+    "sets": [
+      "virtual-currency"
+    ],
+    "competitors": [
+      "Ludo King",
+      "Ludo Club",
+      "Ludo Star",
+      "Ludo Supreme",
+      "Zupee",
+      "Yalla Ludo",
+      "Parchisi Star",
+      "Imli",
+      "Angana",
+      "tradG"
+    ],
+    "blocked": []
+  },
+  "features": [
+    "heritage"
+  ],
+  "settings": {
+    "search.property": "sc-domain:ludo.dhiltech.com"
+  },
+  "plan": {
+    "goal": "More families playing together, and more people finding the game in the stores. Every post is useful or fun on its own: a rule, a tip, a memory, a real screen.",
+    "pillars": [
+      {
+        "id": "tips",
+        "label": "Tips and rules",
+        "share": 30,
+        "goal": "Saves and shares",
+        "what": "One honest way to play better, or a rule people argue about.",
+        "templates": [
+          "heritage",
+          "steps"
+        ]
+      },
+      {
+        "id": "demo",
+        "label": "Real game screens",
+        "share": 25,
+        "goal": "Installs",
+        "what": "A short reel filmed on the phone over USB: one game, one moment.",
+        "templates": [
+          "reel"
+        ]
+      },
+      {
+        "id": "heritage",
+        "label": "Forgotten games",
+        "share": 20,
+        "goal": "Reach",
+        "what": "Pallankuzhi, Navakankari and where Snakes & Ladders came from.",
+        "templates": [
+          "heritage",
+          "tip"
+        ]
+      },
+      {
+        "id": "together",
+        "label": "Family and friends",
+        "share": 15,
+        "goal": "Comments",
+        "what": "Memories and friendly arguments: who always cheats at the dice?",
+        "templates": [
+          "heritage",
+          "poll"
+        ]
+      },
+      {
+        "id": "news",
+        "label": "New in the game",
+        "share": 10,
+        "goal": "Return visits",
+        "what": "A theme, an event, a milestone. Real ones only.",
+        "templates": [
+          "heritage"
+        ]
+      }
+    ],
+    "themes": {
+      "games": [
+        "Ludo",
+        "Snakes & Ladders",
+        "Chess",
+        "Pallankuzhi",
+        "Checkers",
+        "Dots & Boxes",
+        "Navakankari",
+        "Tic-Tac-Toe"
+      ],
+      "together": [
+        "the house rule everyone argues about",
+        "who taught you the game",
+        "the cousin who always gets a six",
+        "playing with grandparents over a call",
+        "the longest game you ever played"
+      ],
+      "heritage": [
+        "Gyan Chaupar, the old board behind Snakes & Ladders",
+        "Pallankuzhi, the mancala of South India",
+        "Navakankari, known as Nine Men's Morris",
+        "Pachisi, the grandparent of Ludo"
+      ]
+    },
+    "week": [
+      {
+        "id": "mon-tip",
+        "day": 1,
+        "time": "18:30",
+        "pillar": "tips",
+        "kind": "image",
+        "template": "heritage",
+        "platforms": [
+          "instagram",
+          "facebook",
+          "x"
+        ],
+        "action": "Save it for the next game",
+        "rotate": "games",
+        "title": "Tip: {topic}",
+        "brief": "One honest tip for {topic}: a headline and three short steps. Use the heritage template with steps, art classic, palette parchment."
+      },
+      {
+        "id": "wed-demo",
+        "day": 3,
+        "time": "19:00",
+        "pillar": "demo",
+        "kind": "video",
+        "template": "reel",
+        "platforms": [
+          "instagram",
+          "facebook",
+          "youtube"
+        ],
+        "action": "Try this game tonight",
+        "rotate": "games",
+        "title": "Reel: {topic} in 15 seconds",
+        "brief": "A 12-20 second reel showing {topic} being played. Use a phone recording from Phone studio as the clip; hook in the first second, end card last."
+      },
+      {
+        "id": "fri-heritage",
+        "day": 5,
+        "time": "18:30",
+        "pillar": "heritage",
+        "kind": "image",
+        "template": "heritage",
+        "platforms": [
+          "instagram",
+          "facebook"
+        ],
+        "action": "Share it with someone who remembers",
+        "rotate": "heritage",
+        "title": "Forgotten games: {topic}",
+        "brief": "A small story about {topic}. Only what is well known and true; if unsure, keep to how it is played. Heritage template, art palace, palette crimson."
+      },
+      {
+        "id": "sat-together",
+        "day": 6,
+        "time": "11:00",
+        "pillar": "together",
+        "kind": "image",
+        "template": "heritage",
+        "platforms": [
+          "instagram",
+          "facebook",
+          "x",
+          "whatsapp"
+        ],
+        "action": "Answer the question in the comments",
+        "rotate": "together",
+        "title": "Family table: {topic}",
+        "brief": "A warm question about {topic}. One headline, one line under it. Heritage template, art festival, palette teal."
+      }
+    ]
+  },
+  "art": [
+    {
+      "id": "palace",
+      "label": "Palace",
+      "file": "art/palace.webp"
+    },
+    {
+      "id": "classic",
+      "label": "Stepwell",
+      "file": "art/classic.webp"
+    },
+    {
+      "id": "festival",
+      "label": "Festival",
+      "file": "art/festival.webp"
+    },
+    {
+      "id": "nature",
+      "label": "Nature",
+      "file": "art/nature.webp"
+    },
+    {
+      "id": "superhero",
+      "label": "Superhero",
+      "file": "art/superhero.webp"
+    },
+    {
+      "id": "national",
+      "label": "National day",
+      "file": "art/national.webp"
+    }
+  ],
+  "presets": [
+    {
+      "id": "new-theme",
+      "name": "New theme",
+      "template": "heritage",
+      "data": {
+        "kicker": "New theme",
+        "headline": "Monsoon Rain",
+        "body": "A fresh board, matching coins and dice for all eight games.",
+        "pill": "See it in the shop",
+        "art": "nature",
+        "palette": "teal"
+      },
+      "fields": [
+        {
+          "key": "kicker",
+          "label": "Small line on top",
+          "max": 30,
+          "kind": "line"
+        },
+        {
+          "key": "headline",
+          "label": "Theme name",
+          "max": 40,
+          "kind": "line"
+        },
+        {
+          "key": "body",
+          "label": "Description",
+          "max": 140,
+          "kind": "text"
+        },
+        {
+          "key": "pill",
+          "label": "Button",
+          "max": 32,
+          "kind": "line"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "A new theme has arrived in DHIL Ludo. New board, new coins, new dice.\n\nWhich colour do you always pick?",
+          "short": "A new theme has arrived in DHIL Ludo: board, coins and dice.",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "BoardGames"
+          ]
+        },
+        {
+          "caption": "Same family game, fresh new look. Open the shop in DHIL Ludo to see the whole set.\n\nWho do you always play with?",
+          "short": "Same family game, fresh new look. See the whole set in the DHIL Ludo shop.",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "FamilyGames"
+          ]
+        },
+        {
+          "caption": "We painted a new board for you. It works in all eight games, from Ludo to Chess.\n\nTell us which theme we should make next.",
+          "short": "We painted a new board for you. Which theme should we make next?",
+          "hashtags": [
+            "DhilLudo",
+            "BoardGames",
+            "GameArt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "festival",
+      "name": "Festival greeting",
+      "template": "heritage",
+      "data": {
+        "kicker": "Warm wishes from DHIL Ludo",
+        "headline": "Happy Diwali",
+        "body": "May your home be full of light, sweets and one more game.",
+        "art": "festival",
+        "palette": "crimson"
+      },
+      "fields": [
+        {
+          "key": "kicker",
+          "label": "Small line on top",
+          "max": 40,
+          "kind": "line"
+        },
+        {
+          "key": "headline",
+          "label": "Greeting",
+          "max": 40,
+          "kind": "line"
+        },
+        {
+          "key": "body",
+          "label": "Message",
+          "max": 160,
+          "kind": "text"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "Warm wishes to you and your family.\n\nMay today bring good food, good company and one more game together.",
+          "short": "Warm wishes to you and your family. May today bring one more game together.",
+          "hashtags": [
+            "DhilLudo",
+            "FamilyTime"
+          ]
+        },
+        {
+          "caption": "Festivals are for being together. Call the cousins, bring the sweets and open the board.\n\nWho wins at your home every year?",
+          "short": "Call the cousins, bring the sweets and open the board. Who wins at your home?",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "Festival"
+          ]
+        },
+        {
+          "caption": "From all of us at DHIL Ludo, a very happy celebration to everyone who is celebrating today.",
+          "short": "A very happy celebration to everyone who is celebrating today.",
+          "hashtags": [
+            "DhilLudo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "name": "Event or tournament",
+      "template": "heritage",
+      "data": {
+        "kicker": "Tournament",
+        "headline": "Weekend Ludo Cup",
+        "facts": [
+          {
+            "title": "When",
+            "text": "Sat and Sun, 6 pm"
+          },
+          {
+            "title": "Prize",
+            "text": "5,000 Gold"
+          }
+        ],
+        "body": "Play online matches and climb the leaderboard.",
+        "pill": "Join in the app",
+        "art": "palace",
+        "palette": "lapis"
+      },
+      "fields": [
+        {
+          "key": "kicker",
+          "label": "Small line on top",
+          "max": 30,
+          "kind": "line"
+        },
+        {
+          "key": "headline",
+          "label": "Event name",
+          "max": 40,
+          "kind": "line"
+        },
+        {
+          "key": "facts",
+          "label": "Facts, one per line (When: Sat 6 pm)",
+          "max": 120,
+          "kind": "facts",
+          "hint": "Players are worldwide: name the time zone. Gold has no cash value: never suggest players win money."
+        },
+        {
+          "key": "body",
+          "label": "Description",
+          "max": 140,
+          "kind": "text"
+        },
+        {
+          "key": "pill",
+          "label": "Button",
+          "max": 32,
+          "kind": "line"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "Clear your weekend. A new event starts soon in DHIL Ludo.\n\nPlay online matches, climb the leaderboard and win Gold for the shop.",
+          "short": "A new event starts soon in DHIL Ludo. Play online and climb the leaderboard.",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "Tournament"
+          ]
+        },
+        {
+          "caption": "Think you are the champion of the family? Show the world.\n\nThe event is open to every player. See you at the board.",
+          "short": "Champion of the family? Show the world. The event is open to every player.",
+          "hashtags": [
+            "DhilLudo",
+            "LudoChampion"
+          ]
+        },
+        {
+          "caption": "One board, many players, one name on top.\n\nSet a reminder and practise against the computer until then.",
+          "short": "One board, many players, one name on top. Set a reminder.",
+          "hashtags": [
+            "DhilLudo",
+            "BoardGames",
+            "Leaderboard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "download",
+      "name": "Play the game",
+      "template": "heritage",
+      "data": {
+        "headline": "Eight family games in one place",
+        "bullets": [
+          "Ludo, Chess, Snakes & Ladders and more",
+          "Play with family on one phone",
+          "Play online with friends"
+        ],
+        "pill": "Play with your family",
+        "art": "palace",
+        "palette": "teal"
+      },
+      "fields": [
+        {
+          "key": "headline",
+          "label": "Headline",
+          "max": 50,
+          "kind": "line"
+        },
+        {
+          "key": "bullets",
+          "label": "Points, one per line",
+          "max": 180,
+          "kind": "lines"
+        },
+        {
+          "key": "pill",
+          "label": "Button",
+          "max": 32,
+          "kind": "line"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "Ludo, Snakes & Ladders, Chess, Checkers and four more family games, all in one place.\n\nPlay on one phone at home or online with friends.",
+          "short": "Eight family board games in one place. Play at home or online.",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "BoardGames",
+            "FamilyGames"
+          ]
+        },
+        {
+          "caption": "No board? No lost coins? No problem.\n\nOpen DHIL Ludo and start a family game in a few seconds.",
+          "short": "No board, no lost coins, no problem. Start a family game in seconds.",
+          "hashtags": [
+            "DhilLudo",
+            "FamilyTime",
+            "Ludo"
+          ]
+        },
+        {
+          "caption": "Grandparents know the rules. Children know the phone. Now they can play together.\n\nWho will you play first?",
+          "short": "Grandparents know the rules, children know the phone. Now they can play together.",
+          "hashtags": [
+            "DhilLudo",
+            "FamilyGames"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tip",
+      "name": "Tip or how to play",
+      "template": "heritage",
+      "data": {
+        "kicker": "Ludo tip",
+        "headline": "Bring them all out early",
+        "steps": [
+          "Use a six to open a new coin",
+          "Keep two coins moving, not one",
+          "Rest on a star when someone is close"
+        ],
+        "art": "classic",
+        "palette": "parchment"
+      },
+      "fields": [
+        {
+          "key": "kicker",
+          "label": "Small line on top",
+          "max": 30,
+          "kind": "line"
+        },
+        {
+          "key": "headline",
+          "label": "Headline",
+          "max": 50,
+          "kind": "line"
+        },
+        {
+          "key": "steps",
+          "label": "Steps, one per line",
+          "max": 200,
+          "kind": "lines"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "One small habit that wins more games. Save this and try it tonight.\n\nWhat is your own Ludo rule?",
+          "short": "One small habit that wins more games. Try it tonight.",
+          "hashtags": [
+            "DhilLudo",
+            "LudoTips",
+            "Ludo"
+          ]
+        },
+        {
+          "caption": "New to the game? Start with these steps and you will be giving tips to others soon.\n\nSave it for your next family game.",
+          "short": "New to the game? Start with these steps.",
+          "hashtags": [
+            "DhilLudo",
+            "HowToPlay",
+            "BoardGames"
+          ]
+        },
+        {
+          "caption": "Luck rolls the dice. You choose the coin.\n\nWhich of these do you already do?",
+          "short": "Luck rolls the dice. You choose the coin.",
+          "hashtags": [
+            "DhilLudo",
+            "LudoTips"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "milestone",
+      "name": "Milestone",
+      "template": "heritage",
+      "data": {
+        "kicker": "Thank you",
+        "number": "1,000",
+        "headline": "players at the table",
+        "body": "Every game you play and share helps us build the next one.",
+        "art": "classic",
+        "palette": "lapis"
+      },
+      "fields": [
+        {
+          "key": "kicker",
+          "label": "Small line on top",
+          "max": 30,
+          "kind": "line"
+        },
+        {
+          "key": "number",
+          "label": "Number",
+          "max": 9,
+          "kind": "line",
+          "hint": "Use a real number from the Ludo admin dashboard."
+        },
+        {
+          "key": "headline",
+          "label": "What it counts",
+          "max": 50,
+          "kind": "line",
+          "hint": "Name a player only with their permission."
+        },
+        {
+          "key": "body",
+          "label": "Message",
+          "max": 140,
+          "kind": "text"
+        }
+      ],
+      "ideas": [
+        {
+          "caption": "We are small, and this number means a lot to us. Thank you for playing.\n\nWhat should we build next?",
+          "short": "This number means a lot to us. Thank you for playing. What should we build next?",
+          "hashtags": [
+            "DhilLudo",
+            "ThankYou"
+          ]
+        },
+        {
+          "caption": "Every dice roll, every close finish, every \"one more game\". Thank you for being part of it.",
+          "short": "Every dice roll, every close finish. Thank you for being part of it.",
+          "hashtags": [
+            "DhilLudo",
+            "Ludo",
+            "Community"
+          ]
+        },
+        {
+          "caption": "A new milestone at our table, and there is always room for one more player.\n\nInvite someone who taught you the game.",
+          "short": "A new milestone at our table, and always room for one more player.",
+          "hashtags": [
+            "DhilLudo",
+            "FamilyGames"
+          ]
+        }
+      ]
+    }
+  ],
+  "aso": {
+    "categories": {
+      "play": "Board",
+      "ios": "Games / Board"
+    },
+    "countries": [
+      "in",
+      "us",
+      "ae"
+    ]
+  }
+}

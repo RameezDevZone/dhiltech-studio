@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dhil Tech Studio</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="menu" class="ghost" aria-label="Menu" aria-expanded="false">☰</button>
+    <div class="brand"><span class="star">★</span> Dhil Tech <b>Studio</b></div>
+    <label class="app-pick" title="The app you're working on"><img id="appIcon" alt="" hidden><select id="appPick" aria-label="App"></select></label>
+    <div id="sched" class="pill"></div>
+    <button id="logout" class="ghost" hidden>Sign out</button>
+  </header>
+
+  <div class="shell">
+  <nav id="tabs" aria-label="Sections">
+    <button data-tab="apps">🏠 All apps</button>
+    <div class="group"><h5>Plan</h5>
+      <button data-tab="calendar">📅 Calendar</button>
+      <button data-tab="queue">🗂️ Queue</button>
+      <button data-tab="plan">📋 Plan <span id="planBadge" class="badge urgent" hidden title="Important days that need a wishes / bonus banner plan"></span></button>
+      <button data-tab="content" data-feature="content">📰 Content</button>
+      <button data-tab="challenges" data-feature="content">🏆 Challenges</button>
+    </div>
+    <div class="group"><h5>Create</h5>
+      <button data-tab="posters">🎨 Posters</button>
+      <button data-tab="ugc">🎬 UGC videos</button>
+      <button data-tab="phone">📱 Phone studio</button>
+      <button data-tab="library">🖼️ Library</button>
+      <button data-tab="photos" data-feature="family">👧 Family photos</button>
+    </div>
+    <div class="group"><h5>Get found</h5>
+      <button data-tab="store">🏪 Store (ASO)</button>
+      <button data-tab="seo">🛠️ SEO tools</button>
+      <button data-tab="search">🔎 Search</button>
+    </div>
+    <div class="group"><h5>Listen</h5>
+      <button data-tab="results">📈 Results</button>
+      <button data-tab="comments">💬 Comments <span id="commentsBadge" class="badge" hidden title="Comments waiting for a reply"></span></button>
+      <button data-tab="reviews">⭐ Reviews <span id="reviewsBadge" class="badge" hidden></span></button>
+    </div>
+    <div class="group"><h5>Setup</h5>
+      <button data-tab="connections">🔌 Connections</button>
+      <button data-tab="settings">⚙️ Settings</button>
+    </div>
+  </nav>
+  <main>
+    <section id="apps" class="view"><div id="appsBody"></div></section>
+    <section id="posters" class="view"><div id="postersBody"></div></section>
+    <section id="ugc" class="view"><div id="ugcBody"></div></section>
+    <section id="phone" class="view"><div id="phoneBody"></div></section>
+    <section id="store" class="view"><div id="storeBody"></div></section>
+    <section id="seo" class="view"><div id="seoBody"></div></section>
+
+    <section id="calendar" class="view">
+      <div class="bar">
+        <button id="prevWeek" class="ghost">‹ Prev</button>
+        <h2 id="weekLabel"></h2>
+        <button id="nextWeek" class="ghost">Next ›</button>
+        <span class="grow"></span>
+        <button id="planIdeas" class="ghost" title="Only plan the idea slots; fill them yourself or ask Claude Code (/promo week)">Ideas only</button>
+        <button id="planWeek">✨ Make this week's posts</button>
+      </div>
+      <div class="log" id="weekLog" hidden></div>
+      <div id="week" class="week"></div>
+      <p class="hint">✨ Make this week's posts plans the empty days, then the AI agent (Settings → AI: editing) writes, checks and renders each poster and reel as a draft. Nothing goes out until you approve it here; approved posts go out at their time while this page's server is running. Claude Code can fill ideas too: <code>/promo</code>.</p>
+    </section>
+
+    <section id="queue" class="view">
+      <div class="bar">
+        <h2>Queue</h2><span class="grow"></span>
+        <select id="statusFilter">
+          <option value="">All</option><option value="needs">Needs review</option><option value="approved">Approved</option>
+          <option value="posted">Posted</option><option value="problem">Failed / partly posted</option><option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div id="queueList" class="list"></div>
+    </section>
+
+    <section id="content" class="view">
+      <div class="bar">
+        <button id="prevContent" class="ghost">‹ Prev</button>
+        <h2 id="contentLabel">Content</h2>
+        <button id="nextContent" class="ghost">Next ›</button>
+        <span class="grow"></span>
+        <button id="planContent" class="ghost" title="Plan this week's blog posts, guide, digest (and the month's challenge on a first Monday)">📅 Plan this week's content</button>
+      </div>
+      <p class="hint">What the Studio writes into SkillStar: two blog articles a week (Wed, Sat), a guide on Thursday (an exam guide and an app how-to in turn), the weekly digest email on Sunday (with an opt-in push), and the monthly challenge. ✨ Make this week's posts (Calendar) drafts them; read each one, then <b>✅ Approve</b> it and it goes out by itself at its time (like posts, with the Scheduler on), or use <b>Publish now</b>. Nothing goes live without your click. A social post that links an article waits until the article is published.</p>
+      <div class="log" id="contentLog" hidden></div>
+      <div id="contentBody"></div>
+    </section>
+
+    <section id="challenges" class="view">
+      <div class="bar"><h2>Challenges</h2><span class="grow"></span><button id="newChallenge">➕ New challenge</button></div>
+      <p class="hint">Monthly puzzles answered in comments on Instagram, Facebook and YouTube: families comment the answer and their SkillStar ID (a parent's invite code). The Studio reads the comments, checks the IDs and the answers and sends the entries to SkillStar; <b>Award</b> pays the prize, one click per winner. Entering is only by answering: never likes, follows or shares. Commenters' names and words stay 90 days after the challenge ends, then they're deleted.</p>
+      <div class="log" id="challengeLog" hidden></div>
+      <div id="challengesBody"></div>
+    </section>
+
+    <section id="plan" class="view">
+      <div class="bar">
+        <h2>Social media plan</h2><span class="grow"></span>
+        <span id="planProgress" class="pill"></span>
+        <button id="makeKit">🎨 Make profile kit</button>
+      </div>
+      <div id="planBody"></div>
+    </section>
+
+    <section id="library" class="view">
+      <div class="bar">
+        <h2>Library</h2><span class="grow"></span>
+        <select id="libSource"><option value="">All sources</option><option value="web">Web captures</option><option value="app">App captures</option><option value="phone">Phone studio</option><option value="render">Renders</option><option value="inbox">Inbox</option></select>
+        <select id="libDevice"><option value="">All devices</option><option value="phone">Phone</option><option value="tablet">Tablet</option><option value="desktop">Desktop</option></select>
+        <button id="captureWeb">📸 Capture web screens</button>
+        <button id="captureApp" class="ghost">📱 Capture app screens</button>
+      </div>
+      <p class="hint">Click a picture to see it full size. 📋 copies its id; then tell Claude e.g. "use <code>captures/…/phone/home.png</code> on today's poster".</p>
+      <div id="libGrid" class="grid"></div>
+    </section>
+
+    <section id="photos" class="view">
+      <div class="bar"><h2>Family photos</h2><span class="grow"></span></div>
+      <p class="hint">Photos of your own children (or you) for posters and reels, as real photos or cartoon versions. Location and all other hidden data are removed before anything is saved. Click a photo to mark the face, so round frames centre on it.</p>
+      <form id="addPerson" class="conn" style="margin-bottom:16px">
+        <h3 style="margin-top:0">Add someone</h3>
+        <div class="bar">
+          <input id="pName" placeholder="First name" required maxlength="30">
+          <select id="pRole"><option value="child">Child</option><option value="parent">Parent</option></select>
+        </div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="pConsent" required> <span id="consentText"></span></label>
+        <div style="margin-top:10px"><button type="submit">➕ Add</button></div>
+      </form>
+      <div id="peopleList" class="list"></div>
+    </section>
+
+    <section id="search" class="view">
+      <div class="bar">
+        <h2>Search</h2><span class="grow"></span>
+        <span id="searchNext" class="hint"></span>
+        <button id="searchSitemap" class="ghost" title="Resubmit the sitemap to Google and Bing (whichever is connected)">🗺 Resubmit sitemap</button>
+        <button id="searchRun">🔎 Run check now</button>
+      </div>
+      <p class="hint">How <span data-app-site></span> is doing in search engines and AI answers. Once a day the Studio checks every page in the sitemap (can it be indexed, and its SEO health), tells each search engine about new and changed pages, reads Google's and Bing's search data, and every week asks AI assistants the searches you care about. Engines decide what to index and rank: this makes sure they can, and shows what to do next. Set it up in Settings → Search.</p>
+      <div id="searchViews" class="seg">
+        <button data-view="todo">✅ To do</button><button data-view="pages">📄 Pages</button><button data-view="data">📈 Search data</button><button data-view="health">🩺 Health</button><button data-view="ai">✨ AI visibility</button>
+      </div>
+      <div id="searchBody"></div>
+    </section>
+
+    <section id="results" class="view">
+      <div class="bar">
+        <h2>Results</h2><span class="grow"></span>
+        <span id="resultsNext" class="hint"></span>
+        <select id="resultsDays" title="The period compared with the one before it"><option value="7">This week vs last</option><option value="14">2 weeks vs the 2 before</option><option value="28">4 weeks vs the 4 before</option></select>
+        <button id="resultsSync">📈 Read now</button>
+      </div>
+      <p class="hint">What each post did (Instagram, Facebook and YouTube's own numbers), and, where the app reports it, what it led to: installs per post and new sign-ups per day (counts only, never a person). Once a day the Studio reads them and says what to test next. Likes matter least: look at saves, shares, follows and installs.</p>
+      <div id="resultsBody"></div>
+    </section>
+
+    <section id="comments" class="view">
+      <div class="bar">
+        <h2>Comments</h2><span class="grow"></span>
+        <span id="commentsNext" class="hint"></span>
+        <select id="commentsFilter"><option value="new">Waiting for a reply</option><option value="replied">Replied</option><option value="skipped">Skipped</option><option value="all">All</option></select>
+        <button id="commentsSync">💬 Read now</button>
+      </div>
+      <p class="hint">New comments on your recent posts, read about 45 minutes and 3 hours after each post and once a day. With an AI set up each gets a drafted reply (the explanation, for a puzzle): edit it if you like, then <b>Send</b> posts it under the comment. Nothing is sent without your click. <span data-feature="content">Challenge posts aren't here: their comments are entries (🏆 Challenges).</span></p>
+      <div id="commentsBody"></div>
+    </section>
+
+    <section id="reviews" class="view">
+      <div class="bar">
+        <h2>Google Play reviews</h2><span class="grow"></span>
+        <span id="reviewsNext" class="hint"></span>
+        <button id="reviewsSync">⭐ Collect now</button>
+      </div>
+      <p class="hint">Reviews of the Android app with text (Play's API leaves out star-only ratings and anything older than 7 days, so the Studio collects them daily and keeps the history). With an AI set up, each new review gets a drafted reply: edit it if you like, then <b>Send</b> posts it on Google Play under the app. Nothing is sent without your click. Reviews are never used in posts. Set it up in Settings → Google Play.</p>
+      <div id="reviewsBody"></div>
+    </section>
+
+    <section id="connections" class="view">
+      <h2>Connections</h2>
+      <div id="conn" class="cards"></div>
+      <h3>Jobs</h3>
+      <div id="jobs" class="list"></div>
+    </section>
+    <section id="settings" class="view">
+      <div class="bar"><h2>Settings</h2><span class="grow"></span><span class="hint">Saved in the Studio's database; API keys and secrets are encrypted.</span></div>
+      <div id="settingsBody"></div>
+    </section>
+  </main>
+  </div>
+
+  <div id="drawer" class="drawer" hidden>
+    <div class="drawer-inner">
+      <div class="drawer-nav">
+        <button id="prevPost" class="ghost" aria-label="Previous post" hidden>‹ Prev</button>
+        <span id="drawerWhen" class="drawer-when"></span>
+        <button id="nextPost" class="ghost" aria-label="Next post" hidden>Next ›</button>
+        <span class="grow"></span>
+        <button id="closeDrawer" class="ghost" aria-label="Close">✕</button>
+      </div>
+      <div id="drawerBody"></div>
+    </div>
+  </div>
+  <div id="viewer" class="viewer" hidden>
+    <div class="viewer-top">
+      <div class="viewer-title"><b id="vTitle"></b><span id="vMeta" class="hint"></span></div>
+      <div class="viewer-actions">
+        <button id="vCopy" class="ghost" title="Copy the id to use with Claude">📋 Copy id</button>
+        <button id="vShare" class="ghost" title="Share to WhatsApp (Status, Channel or a chat)">💬 Share</button>
+        <a id="vOpen" target="_blank" rel="noopener"><button class="ghost" type="button">↗ Full size</button></a>
+        <a id="vDownload" download><button class="ghost" type="button">⬇ Download</button></a>
+        <button id="vClose" class="x-inline" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <button id="vPrev" class="viewer-nav left" aria-label="Previous">‹</button>
+    <div id="vStage" class="viewer-stage"></div>
+    <button id="vNext" class="viewer-nav right" aria-label="Next">›</button>
+    <div id="vCount" class="viewer-count"></div>
+  </div>
+  <dialog id="fixer" class="fixer">
+    <h3>✨ Correct this file</h3>
+    <div class="fixer-body">
+      <div id="fxPreview" class="fx-preview"></div>
+      <div>
+        <label class="field"><span>What should change?</span>
+          <textarea id="fxText" maxlength="2000" placeholder="e.g. Shorter headline. Use darker colours. Swap the screen for the home screen. Make the second line simpler."></textarea></label>
+        <div class="field"><span>How</span>
+          <label class="radio"><input type="radio" name="fxMode" value="rerender" id="fxModeRender"> <span><b>Re-render from the template</b> (recommended): the agent changes the words, layout, screens or colours and renders it again. Words stay sharp and go through the rules.</span></label>
+          <label class="radio"><input type="radio" name="fxMode" value="picture" id="fxModePicture"> <span><b>Edit the picture</b> with an image AI: for your own pictures or small visual fixes. It's told to leave words alone but can garble them (Malayalam especially): check the result.</span></label>
+        </div>
+        <p class="hint" id="fxWho"></p>
+        <div class="log" id="fxLog" hidden></div>
+      </div>
+    </div>
+    <div class="bar"><span class="grow hint">The old version is kept: ↩︎ undoes it.</span><button type="button" class="ghost" id="fxCancel">Close</button><button type="button" id="fxGo">✨ Correct</button></div>
+  </dialog>
+  <dialog id="planDayDlg" class="fixer">
+    <h3>✨ Plan <span id="pdDay"></span></h3>
+    <p class="hint">Say what you want this day (a theme, an event, a feature, an exam). The day's ideas and drafts are replaced; approved and posted ones stay, and so do published articles. With an AI set up it reshapes the day's slots around your note.</p>
+    <label class="field"><span>Your note for the day</span><textarea id="pdText" maxlength="2000" placeholder="e.g. Focus on the new feature. Make the evening reel about playing without internet."></textarea></label>
+    <label class="field"><span><input type="checkbox" id="pdMake" checked> Make the drafts too (posters, reels and the day's articles)</span></label>
+    <div class="log" id="pdLog" hidden></div>
+    <div class="bar"><span class="grow"></span><button type="button" class="ghost" id="pdCancel">Close</button><button type="button" id="pdGo">✨ Plan this day</button></div>
+  </dialog>
+  <dialog id="wishesDlg" class="fixer">
+    <h3>🎉 Wishes / bonus banner: <span id="wDay"></span></h3>
+    <p class="hint">Creates the banner in SkillStar as a <b>draft</b>: families see it only after you click <b>Activate</b>. 0 credits = wishes only (the usual choice); credits only when you want a bonus.</p>
+    <div class="two">
+      <label class="field"><span>Title</span><input id="wTitle" maxlength="80"></label>
+      <label class="field"><span>Emoji</span><input id="wEmoji" maxlength="8" value="🎉"></label>
+    </div>
+    <label class="field"><span>Message <button type="button" class="ghost sm" id="wAi" title="Writes the title, message, emoji and badge name with the AI set in Settings. Anything you type in the message first is used as your note.">✨ Write with AI</button></span><textarea id="wMsg" maxlength="300" placeholder="Type a note for the AI (e.g. mention Nehru's love of roses) and click ✨ Write with AI, or write the message yourself."></textarea></label>
+    <div class="two">
+      <label class="field"><span>Credits per family (0 = wishes only)</span><input id="wCredits" type="number" min="0" max="500" value="0"></label>
+      <label class="field"><span><input type="checkbox" id="wPush"> Send a push (opt-in phones, daytime)</span></label>
+      <label class="field"><span>From</span><input id="wFrom" type="datetime-local"></label>
+      <label class="field"><span>Until</span><input id="wTo" type="datetime-local"></label>
+      <label class="field"><span><input type="checkbox" id="wBadge"> Day badge for children who practise that day</span></label>
+      <label class="field"><span>Badge name and icon</span><span style="display:flex;gap:6px"><input id="wBadgeName" maxlength="60" placeholder="Children's Day star"><input id="wBadgeIcon" maxlength="8" style="width:70px" value="🌟"></span></label>
+    </div>
+    <div class="bar"><span class="grow"></span><button type="button" class="ghost" id="wCancel">Close</button><button type="button" id="wGo">Save draft in SkillStar</button></div>
+  </dialog>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

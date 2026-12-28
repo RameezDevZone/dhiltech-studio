@@ -1,0 +1,21 @@
+# Opens the SkillStar Talent Search Exam screen from the parent's Menu tab (Family view) and
+# checks it renders. Read-only: never registers, spends or starts an exam.
+# Run: maestro test .maestro/talent-exam.yaml (MAESTRO_DEMO_EMAIL / _PASSWORD set).
+appId: in.skillstar.app.preview
+name: Talent Exam from home
+tags:
+  - talent-exam
+---
+- launchApp
+- runFlow: subflows/login.yaml
+- waitForAnimationToEnd
+- tapOn:
+    id: "tab-me"
+- tapOn:
+    id: "menu-talent-exam"
+- extendedWaitUntil:
+    visible: "Talent Exam"
+    timeout: 30000
+- waitForAnimationToEnd
+# Either the current edition (its heading) or "not announced yet".
+- assertVisible: ".*(SKILLSTAR TALENT SEARCH EXAM|hasn't been announced yet).*"

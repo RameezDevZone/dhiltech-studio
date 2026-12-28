@@ -1,0 +1,13 @@
+node_modules/
+library/
+library.before-*/
+backups/
+.env
+.env.*
+!.env.example
+.secrets/
+.claude/
+.mcp.json
+apps/*/maestro/_studio-*
+apps/*/media-kit/out/
+*.log

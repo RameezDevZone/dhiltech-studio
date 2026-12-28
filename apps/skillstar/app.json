@@ -1,0 +1,132 @@
+{
+  "name": "SkillStar",
+  "kind": "app",
+  "order": 1,
+  "description": "A learning app for Indian children (LKG to Class 12) that makes Olympiad, scholarship and entrance-exam practice feel like play, with Baba, a patient AI tutor.",
+  "audience": "Parents of children from LKG to Class 12: families across India first, then Indian families in the Gulf. Posts speak to parents, never to children.",
+  "voice": "Warm, honest, simple Indian English. A helpful fellow parent, never a salesperson.",
+  "tagline": {
+    "en": "Play. Learn. Shine.",
+    "ml": "കളിക്കാം. പഠിക്കാം. തിളങ്ങാം."
+  },
+  "promise": {
+    "en": "Every child is a star. Let's help them shine.",
+    "ml": "ഓരോ കുട്ടിയും ഒരു താരമാണ്. അവരെ തിളങ്ങാൻ നമുക്ക് സഹായിക്കാം."
+  },
+  "site": "skillstar.in",
+  "siteUrl": "https://skillstar.in",
+  "landingPath": "/about",
+  "supportEmail": "support@skillstar.in",
+  "goLinks": true,
+  "app": {
+    "name": "SkillStar: The Exam Mentor",
+    "playId": "in.skillstar.app",
+    "appStoreId": "6826316458",
+    "appStoreUrl": "https://apps.apple.com/in/app/skillstar-the-exam-mentor/id6826316458",
+    "country": "in"
+  },
+  "colors": {
+    "orange": "#FFB85A",
+    "coral": "#FF6068",
+    "flame": "#FF8F5E",
+    "ink": "#4A2C1A",
+    "cream": "#FFF7EC",
+    "indigo": "#6366F1",
+    "amber": "#F59E0B",
+    "pink": "#EC4899",
+    "mint": "#34D399",
+    "sky": "#38BDF8"
+  },
+  "moods": {
+    "sunrise": {
+      "bg": "linear-gradient(135deg,#FFB85A 0%,#FF6068 100%)",
+      "ink": "#FFFFFF",
+      "card": "#FFF7EC",
+      "accent": "#4A2C1A"
+    },
+    "cream": {
+      "bg": "linear-gradient(160deg,#FFF7EC 0%,#FFE6CC 100%)",
+      "ink": "#4A2C1A",
+      "card": "#FFFFFF",
+      "accent": "#FF6068"
+    },
+    "galaxy": {
+      "bg": "linear-gradient(150deg,#312E81 0%,#6366F1 60%,#EC4899 120%)",
+      "ink": "#FFFFFF",
+      "card": "#FFFFFF",
+      "accent": "#FFB85A"
+    },
+    "jungle": {
+      "bg": "linear-gradient(150deg,#065F46 0%,#34D399 120%)",
+      "ink": "#FFFFFF",
+      "card": "#FFFFFF",
+      "accent": "#FFB85A"
+    },
+    "ocean": {
+      "bg": "linear-gradient(150deg,#0C4A6E 0%,#38BDF8 120%)",
+      "ink": "#FFFFFF",
+      "card": "#FFFFFF",
+      "accent": "#FFB85A"
+    }
+  },
+  "defaultMood": "sunrise",
+  "fontSet": "friendly",
+  "cta": {
+    "en": "Join free at skillstar.in",
+    "ml": "skillstar.in-ൽ സൗജന്യമായി ചേരൂ"
+  },
+  "examDisclaimer": {
+    "en": "SkillStar is independent and not affiliated with or endorsed by the exam organisers.",
+    "ml": "SkillStar ഒരു സ്വതന്ത്ര പ്ലാറ്റ്ഫോമാണ്; പരീക്ഷാ സംഘാടകരുമായി ബന്ധമില്ല."
+  },
+  "aiLabel": {
+    "en": "AI-generated presenter",
+    "ml": "AI നിർമ്മിത അവതരണം"
+  },
+  "hashtags": {
+    "brand": "SkillStar",
+    "audience": [
+      "IndianParents",
+      "ParentingTips",
+      "KidsLearning",
+      "LearnThroughPlay",
+      "ExamPrep"
+    ]
+  },
+  "facts": [
+    "Practice for Olympiads, scholarship exams and entrance exams, by class, from LKG to Class 12.",
+    "Mock tests are marked the moment the child finishes, with a worked explanation for every question.",
+    "Baba, a patient AI tutor, explains one topic at a time.",
+    "Joining is free and new families get welcome credits. Priced content costs credits."
+  ],
+  "copyRules": {
+    "sets": [
+      "kids-learning"
+    ],
+    "competitors": [],
+    "blocked": []
+  },
+  "features": [
+    "exams",
+    "content",
+    "family"
+  ],
+  "settings": {
+    "site.catalog": "https://skillstar.in/api/v1/public/exam-catalog",
+    "capture.base": "https://qa.skillstar.in",
+    "skillstar.api": "https://skillstar.in/api/v1",
+    "search.indexNowKey": "7790558b8dffac89bca444af0d3d04d9",
+    "search.property": "sc-domain:skillstar.in"
+  },
+  "aso": {
+    "categories": {
+      "play": "Education",
+      "ios": "Education"
+    },
+    "countries": [
+      "in",
+      "ae"
+    ]
+  },
+  "presets": []
+}

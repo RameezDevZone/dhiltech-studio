@@ -1,0 +1,25 @@
+# Signs in as the demo family. MAESTRO_DEMO_EMAIL / MAESTRO_DEMO_PASSWORD come from
+# the shell (scripts/device-shots.mjs) or the EAS "preview" environment: Maestro
+# passes every MAESTRO_* environment variable into flows by itself.
+#
+# iOS keeps the keychain (our SecureStore session) across clearState, so the app
+# may open already signed in: the login steps only run when the login screen shows.
+appId: in.skillstar.app.preview
+---
+- extendedWaitUntil:
+    visible: "Welcome back to SkillStar|Notifications.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Welcome back to SkillStar"
+    commands:
+      - tapOn: "Email"
+      - inputText: ${MAESTRO_DEMO_EMAIL}
+      - tapOn: "Password"
+      - inputText: ${MAESTRO_DEMO_PASSWORD}
+      - hideKeyboard
+      - tapOn: "Log in"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 60000

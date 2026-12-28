@@ -1,0 +1,56 @@
+# CLAUDE.md: Dhil Tech Studio
+
+One marketing app for every Dhil Tech app (owner's request 2026-12). README.md says what it does; this is what to
+keep true when changing it. Working on SkillStar? Read `apps/skillstar/CLAUDE.md` too.
+
+## Many apps, one Studio
+- **Everything runs inside an app**: `runInApp(id, fn)` (`src/tenant.mjs`). `settings`, `brand`, `paths` and `col()` always mean
+  the current app's. There is **no default app** in the server: code without one must throw, never guess. `setDefaultApp` is
+  for the command line and stdio MCP only.
+- **No module-level state about an app.** Use `perApp(init)`. Never read `brand` or `settings` while a module loads (a template
+  string at the top of a file counts).
+- **Never `if (id === "skillstar")`.** Differences live in the profile (`apps/<id>/app.json`, `src/registry.mjs`) or behind a feature:
+  `has("exams" | "content" | "family" | "heritage")`, in `src/brand.mjs` and `web/core.js`.
+- Texts, prompts, descriptions and hints name `brand.name`. A test checks that DHIL Ludo's tools and prompts never say SkillStar.
+- Data: one database per app (`<company db>_<app_id>`) + the company one (apps, shared settings). Files: `library/<app>/…`.
+  Settings marked `shared: true` (AI keys, storage) are the company's; social accounts never are.
+- Requests carry `X-Studio-App` or `?app=`; MCP is `/mcp/<app>`, one app per connection.
+
+## Gates that stay
+- **Nothing publishes without the owner's approval.** AI, MCP and jobs only draft. Replies to comments and reviews go out only
+  from the Send click. A post with check errors can't be approved. Status changes in `src/queue.mjs` are atomic: keep them so.
+- **The Studio never changes a store listing.** ASO texts, pictures and exports are for the owner to upload.
+- **Words on images are drawn by `src/templates/`**, never by an image AI: `aiPoster.mjs` asks for backgrounds without words.
+- **Claims come from the app's `facts`.** No invented reviews, testimonials, players or numbers. No competitor names, not even in
+  hidden store keywords (`copyRules.competitors`).
+- **UGC is honest** (`src/ugc.mjs`): who made it is recorded and disclosed (`disclosure`), other people's clips need consent, no
+  pretend customers. AI voices and presenters are disclosed (`aiVoice`, `aiPresenter`).
+- **DHIL Ludo**: Gold and Cowries have no cash value (`virtual-currency` in `src/ruleSets.mjs`): no win money, cash or earn.
+- **Children**: only the owner's own, with consent, metadata stripped; never a school, home or place; no AI-made realistic
+  children. Their names live in the database, never in this repo.
+- No commenter's or reviewer's name goes to an AI. Results are aggregates.
+- Official store badges are never redrawn. Music in `brand/music` is ours (`scripts/make-music.py`): never add a downloaded track.
+
+## Phone (`src/phone.mjs`)
+- adb arguments are arrays, serials, packages and typed text are checked: never build a shell string from input.
+- Only `studio-rec-*` files are deleted from a phone, and only the Studio's own `screenrecord` is stopped.
+- Tests use a fake adb (`useAdbForTests`).
+
+## Machinery
+- **Settings**: `SETTINGS_SCHEMA` (`src/config.mjs`), secrets `type: "secret"` (sealed, never returned or logged). `.env` is
+  bootstrap only. A blank setting falls back to its default, so on/off needs a bool.
+- **Files**: `persist` after writing under the library, `ensureLocal` before reading, `library.addAsset`. Must work with S3.
+- **Long work shows in `busy`** and scheduled work in `nextWakeAt` (`idleReport` in `src/server.mjs`): a host that sleeps when idle
+  must not power off in the middle. Automatic polling sends `X-Studio-Background: 1`.
+- **Hosting**: beyond localhost it needs `STUDIO_PASSWORD`; `/mcp` needs its token. Keep the host allowlist, the X-Studio header
+  check and the login gate. The page audit fetches only the app's own public site (`ownPage` in `src/seoTools.mjs`).
+- **Renders remember their input** (`extra.spec`, JSON only): ✨ Correct re-renders from it.
+- **Search**: no "request indexing" call to Google (there is no API for normal pages). IndexNow engines are told separately.
+- **WhatsApp**: the official Cloud API only, approved posts only, to the owner's own numbers.
+- **X** is by hand: the scheduler marks it `by_hand`, the owner pastes the link.
+- Malayalam vowel signs are Unicode marks (`\p{M}`): text regexes must include them.
+- The web page is plain JS without a build: `core.js` (helpers), `app.js`, `studio.js` (apps, posters, UGC), `phone.js`, `store.js`.
+
+## Tests
+`npm test` needs the compose MongoDB; parts run side by side in their own databases. Changed a template or a reel? Look at the
+picture, not only the exit code.

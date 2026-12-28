@@ -1,0 +1,50 @@
+# Dhil Tech Studio's MongoDB, and (optional) the Studio itself in a container.
+#   docker compose up -d                            the database only; then `npm run studio`
+#                                                   (the way to work with a phone on USB)
+#   docker compose --profile studio up -d --build   both in Docker → http://localhost:4747
+# Bootstrap settings come from .env; everything else is on the Settings page.
+name: dhiltech-studio
+
+services:
+  mongo:
+    image: public.ecr.aws/docker/library/mongo:7
+    container_name: dhiltech-studio-mongo
+    restart: unless-stopped
+    command: ["--quiet", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - mongo:/data/db
+    ports:
+      # Only this machine can reach it.
+      - "127.0.0.1:${STUDIO_MONGO_HOST_PORT:-27028}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  studio:
+    profiles: ["studio"]
+    build: .
+    image: dhiltech-studio:local
+    container_name: dhiltech-studio
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # Same user as on the host, so files in library/ stay yours.
+    user: "${STUDIO_UID:-1000}:${STUDIO_GID:-1000}"
+    env_file: .env
+    environment:
+      MONGO_URL: mongodb://mongo:27017/dhiltech_studio
+      STUDIO_BIND: 0.0.0.0
+      STUDIO_PORT: "4747"
+    ports:
+      # Only this machine can reach it. On a server put HTTPS in front and set STUDIO_PASSWORD.
+      - "127.0.0.1:${STUDIO_HOST_PORT:-4747}:4747"
+    volumes:
+      - ./library:/studio/library
+
+volumes:
+  mongo:

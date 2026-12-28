@@ -1,0 +1,17 @@
+{
+  "name": "skillstar-media-kit",
+  "private": true,
+  "type": "module",
+  "description": "Real screenshots and walkthrough videos of the SkillStar web app, for promo videos and ads",
+  "scripts": {
+    "setup": "npm install && npx playwright install chromium",
+    "shots": "node capture.mjs",
+    "video": "node capture.mjs --video"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

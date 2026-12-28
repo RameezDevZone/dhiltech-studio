@@ -1,0 +1,3 @@
+# Only top-level flows are tests; subflows/ are building blocks run from them.
+flows:
+  - "*.yaml"

@@ -1,0 +1,10 @@
+# Restarts the app (the session and the active profile are kept) and waits for the
+# home hub, so every section starts from the same place.
+appId: in.skillstar.app.preview
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 60000
+- waitForAnimationToEnd

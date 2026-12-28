@@ -1,0 +1,29 @@
+{
+  "name": "dhiltech-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dhil Tech Studio: one marketing app for every Dhil Tech app. Posters, reels and UGC videos, phone recordings over USB, a review queue and posting, SEO and app store optimisation",
+  "bin": {
+    "studio": "bin/studio.mjs"
+  },
+  "scripts": {
+    "setup": "node bin/studio.mjs setup",
+    "studio": "node bin/studio.mjs serve",
+    "serve": "node bin/studio.mjs serve",
+    "mcp": "node bin/studio.mjs mcp",
+    "doctor": "node bin/studio.mjs doctor",
+    "test": "node scripts/test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
+    "@aws-sdk/client-s3": "^3.1152.0",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "mongodb": "^7.7.0",
+    "playwright": "^1.64.1",
+    "zod": "^4.6.7"
+  }
+}

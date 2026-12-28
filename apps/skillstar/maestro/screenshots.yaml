@@ -1,0 +1,157 @@
+# Takes the native app's promo / store screenshots as the demo family
+# (docs/mobile/08-screenshots.md). Runs in EAS (.eas/workflows/screenshots.yml,
+# cloud emulator + simulator) or on your own Android phone (npm run shots:device).
+#
+# Read-only: it browses and opens one test, but never submits, spends or buys.
+# Every child shot is taken AFTER the Family shots because going back from a child
+# to the Family view needs the parental gate.
+#
+# Taps go by testID / accessibility label, never by exam name, so the flow keeps
+# working as the catalog changes. A section whose content isn't there (no test the
+# child can open, say) is skipped rather than failing the run.
+appId: in.skillstar.app.preview
+name: SkillStar screenshots
+tags:
+  - screenshots
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- runFlow: subflows/login.yaml
+- waitForAnimationToEnd
+
+# ── Family view (the parent) ──────────────────────────────────────────────
+- takeScreenshot: 01-family-home
+
+- tapOn:
+    id: "tab-exams"
+- extendedWaitUntil:
+    visible:
+      id: "exam-family-card"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 02-family-exams
+
+- tapOn:
+    id: "exam-family-card"
+    index: 0
+- tapOn: ".*Mock tests"
+- waitForAnimationToEnd
+- takeScreenshot: 03-family-mock-tests
+- tapOn: ".*Downloads"
+- waitForAnimationToEnd
+- takeScreenshot: 04-family-downloads
+
+- runFlow: subflows/open-home.yaml
+- tapOn:
+    id: "tab-me"
+- tapOn:
+    id: "menu-trophies"
+- waitForAnimationToEnd
+- takeScreenshot: 05-family-trophies
+
+- runFlow: subflows/open-home.yaml
+- tapOn:
+    id: "tab-me"
+- scrollUntilVisible:
+    element:
+      id: "menu-wallet"
+- tapOn:
+    id: "menu-wallet"
+- waitForAnimationToEnd
+- takeScreenshot: 06-family-wallet
+
+- runFlow: subflows/open-home.yaml
+- runFlow:
+    when:
+      visible:
+        id: "tab-baba"
+    commands:
+      - tapOn:
+          id: "tab-baba"
+      - waitForAnimationToEnd
+      - takeScreenshot: 07-family-baba
+
+# ── First child ───────────────────────────────────────────────────────────
+- runFlow: subflows/open-home.yaml
+- tapOn:
+    text: "Switch to (?!the Family).*"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: 08-child-home
+
+- tapOn:
+    id: "tab-exams"
+- extendedWaitUntil:
+    visible:
+      id: "exam-family-card"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 09-child-exams
+
+- tapOn:
+    id: "exam-family-card"
+    index: 0
+- waitForAnimationToEnd
+- tapOn: # the page opens on Mock tests; no tabs when there is only one part
+    text: ".*Syllabus"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 10-exam-syllabus
+
+# Mock tests → category → (exam, when the category has several) → a test.
+- tapOn: ".*Mock tests"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: "exam-category-card"
+    commands:
+      - tapOn:
+          id: "exam-category-card"
+          index: 0
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: "exam-card"
+    commands:
+      - tapOn:
+          id: "exam-card"
+          index: 0
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: "mock-test-row"
+    commands:
+      - takeScreenshot: 11-exam-tests
+      - tapOn:
+          id: "mock-test-row"
+          index: 0
+      - tapOn: # the "Ready to start?" page, for timed papers only
+          id: "ready-start"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Close quiz"
+          timeout: 30000
+      - waitForAnimationToEnd
+      - takeScreenshot: 12-mock-test
+
+- runFlow: subflows/open-home.yaml
+- tapOn:
+    id: "tab-me"
+- waitForAnimationToEnd
+- takeScreenshot: 13-trophies
+
+- runFlow: subflows/open-home.yaml
+- runFlow:
+    when:
+      visible:
+        id: "tab-baba"
+    commands:
+      - tapOn:
+          id: "tab-baba"
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-child-baba

@@ -1,0 +1,25 @@
+{{! Plain-text twin of layout.html (same placeholders); edit both together. }}
+{{#heading}}{{heading}}
+
+{{/heading}}{{content_text}}
+{{#cta_url}}
+{{cta_label}}: {{cta_url}}
+{{/cta_url}}
+------------------------------------------------------------
+Get the SkillStar app
+Android (Google Play): https://play.google.com/store/apps/details?id=in.skillstar.app
+iPhone (App Store): https://apps.apple.com/in/app/skillstar-the-exam-mentor/id6826316458
+
+Follow SkillStar
+Instagram: https://www.instagram.com/skillstar.in
+Facebook: https://www.facebook.com/skillstar.in
+YouTube: https://www.youtube.com/@SkillStarIN
+WhatsApp: https://whatsapp.com/channel/0029VbDrbmeBPzjRPlvHPZ0x
+
+Questions? Write to support@skillstar.in
+SkillStar · Dhil Tech ITS · Valanchery, Malappuram, Kerala, India
+{{reason}}
+{{#unsubscribe_url}}
+Unsubscribe: {{unsubscribe_url}}
+(Account emails, like password resets, still arrive.)
+{{/unsubscribe_url}}

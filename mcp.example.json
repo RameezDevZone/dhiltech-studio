@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "dhiltech-studio-skillstar": { "command": "node", "args": ["bin/studio.mjs", "mcp", "--app", "skillstar"] },
+    "dhiltech-studio-dhil-ludo": { "command": "node", "args": ["bin/studio.mjs", "mcp", "--app", "dhil-ludo"] }
+  }
+}

@@ -1,0 +1,11 @@
+.git
+.claude
+.mcp.json
+**/node_modules
+library
+library.*
+backups
+.env
+.env.*
+.secrets
+*.log

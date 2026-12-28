@@ -1,0 +1,68 @@
+{
+  "listings": [
+    {
+      "store": "play",
+      "locale": "en-US",
+      "fields": {
+        "title": "SkillStar: The Exam Mentor",
+        "short": "Olympiad and scholarship practice that feels like play, with Baba the AI tutor.",
+        "full": "Exam practice that feels like a game. SkillStar gives children bite-size topics, real mock tests and a patient AI tutor, and gives parents a clear view of how every child is doing, from LKG to Class 12.\n\nFOR STUDENTS: LEARN, PLAY, LEVEL UP\n• Pick your own world (space, jungle, ocean, candy or sports) with its own colours and sounds\n• Take mock tests built like the real exam: previous-year papers and fresh practice tests\n• See your score the moment you finish, with the right answer for every question\n• Type your own answers where the paper asks for them, just like scholarship exams\n• Zoom into any picture in a question to see every detail\n• Earn stars, badges, levels and daily streaks as you practise\n• Results always cheer you on, even on a tough day\n\nBABA, YOUR OWN AI TUTOR\n• Stuck on a topic? Baba explains it step by step, in words made for your age\n• Ask questions in your own words, as many times as you need within a lesson\n• A quick check at the end shows you've got it, then Baba suggests what to learn next or the mock test you're ready for\n\nA SYLLABUS YOU CAN FOLLOW\n• Every exam broken into topics for your class\n• Tick topics off and watch your progress grow\n• Videos, links and worksheets right next to each topic\n• Dates, eligibility and official links for each exam in one place\n\nFOR PARENTS: CLEAR, CALM AND IN CONTROL\n• One family account with a profile and theme for every child\n• Family view: browse every class and every exam, and try any test yourself\n• Scores, streaks and topics mastered for each child at a glance\n• Ask Baba for a progress report on any child, and read every chat your child has with Baba\n• Any Baba reply can be reported, and we review it\n• A grown-up check before anything is bought, and before a child leaves their profile or opens a link outside the app\n• No ads. We never ask for a child's gender, photo or school\n• Delete your account and your children's data from inside the app at any time\n\nEXAMS YOU CAN PREPARE FOR\nOlympiads in maths, science, English, cyber and spelling; scholarship exams such as NMMS and LSS/USS; school entrance tests such as JNVST (Navodaya) and the Sainik School entrance exam; talent searches such as NSTSE; and the Malappuram Sahodaya Aptitude Test (MSAT). More exams and papers are added over time.\n\nFREE TO START\nJoining is free, and every new family gets welcome credits to explore. Some exam sets and Baba lessons are unlocked with credits, which parents can buy inside the app. One unlock works for every child on the account.\n\nSkillStar is an independent practice platform and is not affiliated with, or endorsed by, the organisers of these exams. Exam names belong to their respective owners."
+      },
+      "note": "From docs/mobile/07-store-listing.md in the SkillStar project."
+    },
+    {
+      "store": "ios",
+      "locale": "en-US",
+      "fields": {
+        "title": "SkillStar: The Exam Mentor",
+        "subtitle": "Olympiad & scholarship prep",
+        "keywords": "olympiad,scholarship,mock test,maths,science,english,quiz,tutor,practice,syllabus,kids,class",
+        "promo": "Mock tests marked instantly, bite-size topics for every class, and Baba, a patient AI tutor. Exam prep that feels like play.",
+        "full": "Exam practice that feels like a game. SkillStar gives children bite-size topics, real mock tests and a patient AI tutor, and gives parents a clear view of how every child is doing, from LKG to Class 12.\n\nFOR STUDENTS: LEARN, PLAY, LEVEL UP\n• Pick your own world (space, jungle, ocean, candy or sports) with its own colours and sounds\n• Take mock tests built like the real exam: previous-year papers and fresh practice tests\n• See your score the moment you finish, with the right answer for every question\n• Type your own answers where the paper asks for them, just like scholarship exams\n• Zoom into any picture in a question to see every detail\n• Earn stars, badges, levels and daily streaks as you practise\n• Results always cheer you on, even on a tough day\n\nBABA, YOUR OWN AI TUTOR\n• Stuck on a topic? Baba explains it step by step, in words made for your age\n• Ask questions in your own words, as many times as you need within a lesson\n• A quick check at the end shows you've got it, then Baba suggests what to learn next or the mock test you're ready for\n\nA SYLLABUS YOU CAN FOLLOW\n• Every exam broken into topics for your class\n• Tick topics off and watch your progress grow\n• Videos, links and worksheets right next to each topic\n• Dates, eligibility and official links for each exam in one place\n\nFOR PARENTS: CLEAR, CALM AND IN CONTROL\n• One family account with a profile and theme for every child\n• Family view: browse every class and every exam, and try any test yourself\n• Scores, streaks and topics mastered for each child at a glance\n• Ask Baba for a progress report on any child, and read every chat your child has with Baba\n• Any Baba reply can be reported, and we review it\n• A grown-up check before anything is bought, and before a child leaves their profile or opens a link outside the app\n• No ads. We never ask for a child's gender, photo or school\n• Delete your account and your children's data from inside the app at any time\n\nEXAMS YOU CAN PREPARE FOR\nOlympiads in maths, science, English, cyber and spelling; scholarship exams such as NMMS and LSS/USS; school entrance tests such as JNVST (Navodaya) and the Sainik School entrance exam; talent searches such as NSTSE; and the Malappuram Sahodaya Aptitude Test (MSAT). More exams and papers are added over time.\n\nFREE TO START\nJoining is free, and every new family gets welcome credits to explore. Some exam sets and Baba lessons are unlocked with credits, which parents can buy inside the app. One unlock works for every child on the account.\n\nSkillStar is an independent practice platform and is not affiliated with, or endorsed by, the organisers of these exams. Exam names belong to their respective owners."
+      },
+      "note": "From store.config.js in the SkillStar project. No exam names in the hidden keywords: they are other organisations trademarks."
+    }
+  ],
+  "keywords": [
+    {
+      "term": "olympiad",
+      "priority": 5
+    },
+    {
+      "term": "scholarship exam",
+      "priority": 5
+    },
+    {
+      "term": "mock test",
+      "priority": 5
+    },
+    {
+      "term": "maths olympiad",
+      "priority": 4
+    },
+    {
+      "term": "science olympiad",
+      "priority": 4
+    },
+    {
+      "term": "ai tutor",
+      "priority": 4
+    },
+    {
+      "term": "exam practice",
+      "priority": 4
+    },
+    {
+      "term": "class 5 maths",
+      "priority": 3
+    },
+    {
+      "term": "english olympiad",
+      "priority": 3
+    },
+    {
+      "term": "kids learning",
+      "priority": 2
+    }
+  ]
+}
