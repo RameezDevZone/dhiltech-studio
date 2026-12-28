@@ -22,18 +22,21 @@ SkillStar's backend keeps `/api/v1/studio/*` and the admin's Studio connection p
 
 ## DHIL Ludo
 
-1. Export the two collections from the Ludo database:
+Ludo's old Social Studio posts to Facebook and Instagram by itself, so stop that first.
+
+1. In the Ludo admin, move every **scheduled** post back to draft (or let it go out before you start).
+2. Export the two collections from the Ludo database:
 
    ```
    mongoexport --uri "<ludo mongo uri>" --collection studio_posts --jsonArray --out posts.json
    mongoexport --uri "<ludo mongo uri>" --collection studio_media --jsonArray --out media.json
    ```
 
-2. `node bin/studio.mjs import-ludo posts.json media.json --app dhil-ludo`. Running it twice doubles nothing.
-   - What was posted stays marked as posted. What was approved or scheduled comes in as a **draft** to approve again.
+3. `node bin/studio.mjs import-ludo posts.json media.json --app dhil-ludo`. Running it twice doubles nothing.
+   - What was posted stays marked as posted. Everything else comes in as a **draft** to approve here.
    - Where the old studio never learned if a post went out, that platform is left out and the post's notes say so.
    - Archived posts stay behind.
-3. Connect DHIL Ludo's Instagram and Facebook here (Settings → Instagram + Facebook).
-4. Only then deploy the Ludo change that removes the old Social Studio. **Deploying Ludo's backend restarts the
-   game server and ends running games**: pick a quiet hour. The old `studio_posts` and `studio_media` collections are
-   left in its database; delete them when you no longer need them.
+4. Connect DHIL Ludo's Instagram and Facebook here (Settings → Instagram + Facebook) and send one test post.
+5. Merge the branch `remove-social-studio` in the Ludo repo. **Pushing it to `main` deploys Ludo's backend, restarts the
+   game server and ends running games**: pick a quiet hour. The old `studio_posts` and `studio_media` collections stay in
+   its database; delete them when you no longer need them.
