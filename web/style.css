@@ -286,3 +286,7 @@ pre.code { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg)
 .fin-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 14px; align-items: end; }
 #fPart form.inline label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
 #fPart .tbl-wrap + form.inline { margin-top: 12px; }
+.steps { margin: 10px 0 14px 22px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .steps p { margin: 3px 0 6px; font-size: 14px; }
+.fill { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: end; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--line); border-radius: 10px; }
+.fill b { flex-basis: 100%; font-size: 13px; } .fill span { display: grid; gap: 2px; } .fill small { color: var(--muted); } .fill button { font-variant-numeric: tabular-nums; justify-self: start; }
+.once { padding: 10px 14px; margin: 8px 0; } .once p { margin: 6px 0; font-size: 14px; }

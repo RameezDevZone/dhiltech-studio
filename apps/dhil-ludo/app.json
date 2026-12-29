@@ -103,6 +103,7 @@
   "features": [
     "heritage"
   ],
+  "finance": { "sac": "998439", "rate": 18, "what": "Online game" },
   "settings": {
     "search.property": "sc-domain:ludo.dhiltech.com",
     "sales.url": "https://ludo-api.dhiltech.com/api/v1/studio/finance/sales"

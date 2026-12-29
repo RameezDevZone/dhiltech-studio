@@ -14,7 +14,7 @@ const MB8 = 8 * 1048576;
 
 let month = thisMonth();
 let part = "overview";
-const PARTS = { overview: ["Overview", overview], sales: ["Sales", sales], ads: ["Ads", ads], gst: ["GST", gst], expenses: ["Expenses", expenses], receipts: ["Payouts", receipts], setup: ["Setup", setup] };
+const PARTS = { overview: ["Overview", overview], sales: ["Sales", sales], ads: ["Ads", ads], gst: ["GST figures", gst], file: ["File GST", filing], expenses: ["Expenses", expenses], receipts: ["Payouts", receipts], setup: ["Setup", setup] };
 
 export async function renderFinance() {
   $("#financeBody").innerHTML = `
@@ -60,6 +60,7 @@ async function overview(el) {
       <div class="stat"><b>${inr(sum("total"), 0)}</b><span>This year (${o.year.year})</span></div>
       <div class="stat"><b>${inr(p.gstr3b.cash.total, 0)}</b><span>GST to pay, ${o.gst.quarterly ? "this quarter" : label(month)}</span></div>
       <div class="stat"><b>${p.issues.filter((i) => i.level === "e").length}</b><span>To fix before filing</span></div></div>
+    ${o.next ? `<div class="checks"><div class="${o.next.late ? "e" : "w"}">${o.next.late ? "✖" : "⚠"} Next to file: <b>${o.next.form} for ${label(o.next.period)}</b>, due ${day(o.next.due)}${o.next.late ? " (passed)" : ""}. <button class="ghost sm" data-go="file">Show me how</button></div></div>` : ""}
     <h3>Returns</h3>${returns(o.gst)}
     ${p.issues.length ? `<h3>Before you file</h3>${issues(p.issues)}` : ""}
     <h3>Month by month, ${o.year.year}</h3>
@@ -100,7 +101,7 @@ async function gst(el) {
   const period = g.quarterly ? `${label(g.months[0])} to ${label(g.months.at(-1))}` : label(month);
   el.innerHTML = `
     <div class="bar"><h3 style="margin:0">Figures for ${period}</h3><span class="grow"></span><a href="/api/finance/pack?month=${month}"><button>⬇ Download everything (zip)</button></a></div>
-    <p class="hint lead">Working papers for you or your accountant. The Studio doesn't file anything: type these into the GST portal, or send the zip to your accountant.</p>
+    <p class="hint lead">The figures behind your return. To file it step by step, open <button class="ghost sm" data-go="file">File GST</button>.</p>
     ${returns(g)}
     ${p.issues.length ? `<h3>Check first</h3>${issues(p.issues)}` : `<div class="checks"><div class="g">✓ Nothing to fix.</div></div>`}
     <h3>GSTR-3B</h3>${table(["Line", ">Taxable value", ">IGST", ">CGST", ">SGST"], [
@@ -117,6 +118,42 @@ async function gst(el) {
     <p class="hint">Store sales are in Table 7 and also in Table 14, as the GST portal asks.</p>`;
   wireGo(el);
   wireReturns(el);
+}
+
+// ── File GST: every return since registration, and the clicks for the next one ──
+let shown = null;
+const boxes = (list) => list.map((b) => `<div class="fill">${b.row ? `<b>${esc(b.row)}</b>` : ""}${b.values.map(([l, v]) => `<span><small>${esc(l)}</small><button type="button" class="ghost sm" data-copy="${esc(v)}" title="Copy">${esc(v)}</button></span>`).join("")}</div>`).join("");
+async function filing(el) {
+  const f = await api("/finance/filing");
+  const key = (r) => `${r.period}|${r.form}`;
+  const name = (r) => `${r.form} for ${r.months.length > 1 ? `${label(r.months[0])} to ${label(r.months.at(-1))}` : label(r.period)}`;
+  const can = f.returns.filter((r) => r.steps);
+  const now = can.find((r) => key(r) === shown) || can.find((r) => r.next);
+  const late = can.filter((r) => r.late);
+  const fees = late.reduce((n, r) => n + r.fee, 0);
+  const portal = `<a href="https://www.gst.gov.in" target="_blank" rel="noopener"><button type="button">Open gst.gov.in ↗</button></a>`;
+  el.innerHTML = `
+    <p class="hint lead">You file on the GST site; this page tells you what to click and what to type. No app can file for you unless a licensed GST provider (GSP) connects it, and a return is due <b>even for a month with no sales</b>.</p>
+    ${f.registered ? "" : `<div class="checks"><div class="e">✖ Enter the day your GST registration started, so the Studio knows your returns. <button class="ghost sm" data-go="setup">Open Setup</button></div></div>`}
+    ${late.length ? `<div class="checks"><div class="e">✖ ${late.length} return(s) aren't marked as filed and their date has passed. If you filed them already, click “I filed this”. If not, file them oldest first. Late fee: up to about ${inr(fees, 0)} by the usual rules; the portal shows the real one.</div></div>` : ""}
+    ${now ? `<div class="panel"><div class="bar"><h3 style="margin:0">${name(now)}${now.nil ? ` <span class="tag">nil</span>` : ""}</h3><span class="${now.late ? "bad-t" : "hint"}">Due ${day(now.due)}${now.late ? `, ${now.late} days ago` : ""}</span><span class="grow"></span>${portal}</div>
+      ${now.blockedBy ? `<div class="checks"><div class="w">⚠ File ${now.blockedBy.form} for ${label(now.blockedBy.period)} first: the portal takes them in order.</div></div>` : ""}
+      ${f.unsure.length ? `<div class="checks"><div class="w">⚠ The Studio can't see ${esc(f.unsure.join(", "))}. ${now.nil ? "File it as nil only if there was no money from there." : "Add that money yourself."}</div></div>` : ""}
+      ${now.fix.length ? `<p><b>Fix first</b></p>${issues(now.fix)}` : ""}
+      <ol class="steps">${now.steps.map((s) => `<li><b>${esc(s.title)}</b>${s.text ? `<p>${esc(s.text)}</p>` : ""}${boxes(s.boxes)}</li>`).join("")}</ol>
+      <div class="inline"><button data-file="${key(now)}">✓ I filed this</button><span class="hint">Click a figure to copy it.</span></div></div>` : f.registered ? `<div class="checks"><div class="g">✓ Every return up to last month is filed.</div></div>` : ""}
+    ${f.registered ? `<h3>All your returns</h3>${table(["Return", "Due", ">Late fee, about", "Filed", ""], f.returns.map((r) => `<tr><td><b>${name(r)}</b>${r.nil && r.open ? ` <span class="tag">nil</span>` : ""}</td><td class="nowrap ${r.late ? "bad-t" : ""}">${day(r.due)}${r.late ? " (passed)" : ""}</td><td class="n">${r.fee ? inr(r.fee, 0) : ""}</td>
+      <td>${r.filedOn ? `<span class="ok-t">✓ ${day(r.filedOn)}</span> ${esc(r.arn)}${r.changed ? `<br><span class="warn-t">The figures changed after you filed. Correct it in the next return.</span>` : ""}` : r.open ? "Not marked" : "Opens after the period ends"}</td>
+      <td class="nowrap">${r.filedOn ? `<button class="ghost sm" data-unfile="${key(r)}">Undo</button>` : r.open ? `<button class="ghost sm" data-how="${key(r)}">Steps</button> <button class="ghost sm" data-file="${key(r)}">I filed this</button>` : ""}</td></tr>`), "")}
+    <p class="hint">Check it against the Returns Dashboard on the GST site, which shows what is really filed.</p>` : ""}
+    <h3>Do once</h3>${f.once.map((o) => `<details class="panel once" ${o.done ? "" : "open"}><summary>${o.done ? "✅" : "⬜"} <b>${esc(o.title)}</b>${o.by && !o.done ? ` <span class="${o.by < f.today ? "bad-t" : "hint"}">by ${day(o.by)}</span>` : ""}</summary>
+      <p>${esc(o.why)}</p><p><b>Where:</b> ${esc(o.how)}</p><div class="inline">${o.tick ? `<label class="check"><input type="checkbox" data-tick="${o.id}" ${o.done ? "checked" : ""}> Done</label>` : `<button class="ghost sm" data-go="setup">Enter it in Setup</button>`}${o.link ? `<a class="btn-link" href="${o.link}" target="_blank" rel="noopener">Where this comes from ↗</a>` : ""}</div></details>`).join("")}
+    <p class="hint">Steps checked against the GST site's own guides (<a href="https://tutorial.gst.gov.in/userguide/returns/Manual__Filing_Nil_Form_GSTR-1_Online_by_Normal_Taxpayer.htm" target="_blank" rel="noopener">nil GSTR-1 ↗</a>, <a href="https://tutorial.gst.gov.in/userguide/returns/GSTR3B_-_File_Nil_Return.htm" target="_blank" rel="noopener">nil GSTR-3B ↗</a>, <a href="https://tutorial.gst.gov.in/userguide/returns/Creation_of_Outward_Supplies_Return_in_GSTR-1.htm" target="_blank" rel="noopener">GSTR-1 ↗</a>, <a href="https://tutorial.gst.gov.in/userguide/returns/Create_and_Submit_GSTR3B.htm" target="_blank" rel="noopener">GSTR-3B ↗</a>) in December 2026. Stuck? The GST helpdesk is 1800-103-4786.</p>`;
+  wireGo(el);
+  wireReturns(el);
+  $$("[data-how]", el).forEach((b) => (b.onclick = async () => ((shown = b.dataset.how), await filing(el), $("#fPart").scrollIntoView({ behavior: "smooth" }))));
+  $$("[data-copy]", el).forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast(`Copied ${b.dataset.copy}`), () => toast("Couldn't copy: select it by hand."))));
+  $$("[data-tick]", el).forEach((b) => (b.onchange = () => api("/finance/setup", { method: "PATCH", body: { tick: { id: b.dataset.tick, on: b.checked } } }).then(() => filing(el)).catch((e) => toast(e.message, 7000))));
 }
 
 // ── Sales ──
@@ -185,7 +222,7 @@ async function ads(el) {
       <form class="inline" data-final="${k}" data-cur="${esc(c)}"><label>Final amount (${esc(c)}) <input name="amount" size="9" inputmode="decimal" value="${final.micros === undefined ? "" : (final.micros / 1e6).toFixed(2)}"></label>
         <label>Your export invoice no. <input name="invoiceNo" size="12" value="${esc(final.invoiceNo || "")}"></label>
         <label>₹ for 1 ${esc(c)} <input name="rate" size="8" inputmode="decimal" value="${esc(rate)}"></label><button class="sm">Save</button></form>
-      <p class="hint">Google confirms the final amount early next month. Ask your accountant which exchange rate to use.</p>
+      <p class="hint">Google confirms the final amount early next month. For the exchange rate, use the RBI reference rate on the date of your export invoice.</p>
       <div class="chips">${LINKS[k].map(([l, u]) => `<a class="btn-link" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div></div>`;
   };
   el.innerHTML = `${a.google.connected ? "" : `<div class="checks"><div class="w">⚠ Google isn't connected, so earnings aren't read by themselves. <button class="ghost sm" data-go="setup">Connect in Setup</button></div></div>`}
@@ -285,14 +322,14 @@ async function setup(el) {
   const sel = (l, k, o) => `<label class="field"><span>${l}</span><select data-k="${k}">${o.map(([v, t]) => `<option value="${v}" ${p[k] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
   el.innerHTML = `
     <form class="panel" id="fSetup"><h3>Your business</h3><div class="fin-form">
-      ${f("Legal name", "legalName", 'maxlength="120"')}${f(`GSTIN${p.home ? ` (${esc(s.states[p.home])})` : ""}`, "gstin", 'maxlength="15" autocapitalize="characters"')}${sel("I file", "filing", [["monthly", "Every month"], ["quarterly", "Every quarter (QRMP)"]])}
-      ${sel("App Store sales in India: who pays the GST?", "appleIndia", [["", "Not decided (left out)"], ["me", "I do"], ["apple", "Apple does"]])}
+      ${f("Legal name", "legalName", 'maxlength="120"')}${f(`GSTIN${p.home ? ` (${esc(s.states[p.home])})` : ""}`, "gstin", 'maxlength="15" autocapitalize="characters"')}${f("GST registration valid from", "registeredFrom", 'type="date"')}${sel("I file", "filing", [["monthly", "Every month"], ["quarterly", "Every quarter (QRMP)"]])}${f("Quarterly starting with", "quarterlyFrom", 'type="month"')}
+      ${sel("App Store sales in India: who pays the GST?", "appleIndia", [["apple", "Apple does"], ["me", "I do"]])}
       ${f("LUT number (ARN)", "lutArn", 'maxlength="40"')}${f("LUT valid until", "lutUntil", 'type="date"')}${f("Google Play's GSTIN (TCS)", "ecoGoogle", 'maxlength="15"')}${f("Apple's GSTIN (TCS)", "ecoApple", 'maxlength="15"')}</div>
       <h3>Each app</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>App</th><th>Service code (SAC)</th><th>GST %</th><th>Description</th></tr></thead><tbody>${Object.entries(s.apps).map(([id, name]) => {
         const a = p.apps[id] || {};
         return `<tr data-app="${esc(id)}"><td>${esc(name)}</td><td><input data-a="sac" size="8" value="${esc(a.sac || "")}"></td><td><input data-a="rate" size="4" value="${esc(a.rate ?? 18)}"></td><td><input data-a="what" value="${esc(a.what || name)}" maxlength="60"></td></tr>`;
       }).join("")}</tbody></table></div>
-      <p class="hint">Ask your accountant to confirm the service codes, the rate and who pays the GST on App Store sales.</p><button>💾 Save</button></form>
+      <p class="hint">Apple collects and pays the GST on App Store sales in India, for Indian developers too (<a href="https://developer.apple.com/support/downloads/terms/exhibits/Exhibits-to-Schedule-2-and-3-English.pdf" target="_blank" rel="noopener">its agreement ↗</a>, Exhibit B). On Google Play you pay it.</p><button>💾 Save</button></form>
     <div class="panel"><h3>AdSense and AdMob</h3>
       <p>${s.google.connected ? `<span class="ok-t">✓ Connected</span> since ${day(s.google.since)}. The Studio can only read.` : "Not connected."}</p>
       ${s.google.connected ? `<div class="duo"><p class="hint">AdSense: ${state("adsense")}</p><p class="hint">AdMob: ${state("admob")}</p></div>` : ""}

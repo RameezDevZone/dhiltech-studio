@@ -1,13 +1,14 @@
 // The GST working papers for a month (or a quarter): what goes in each table of GSTR-1 and GSTR-3B.
 // Pure calculation: records in, figures out, nothing read or saved here (test/finance.test.mjs).
-// It prepares, the owner or their accountant files: nothing is ever sent to the GST portal.
+// It prepares, the owner files (steps: filing.mjs): nothing is ever sent to the GST portal.
 //
 // Who owes GST on a sale made in India (checked against Google's help pages, 2026-12):
 //  - web: we sell, we owe it.
 //  - Google Play: a developer located in India owes it. Google only withholds TCS and income tax.
-//  - Apple: the owner's answer in Setup (`appleIndia`). Until then those sales stay out, with an error.
+//  - Apple: Apple does, for developers in India too (its Paid Apps Agreement, Schedule 2 Exhibit B, 2026-11-18).
+//    Setup can say otherwise (`appleIndia`); left undecided, those sales stay out, with an error.
 // Buyers abroad and AdSense / AdMob income (paid by Google in Singapore) are shown as exports.
-import { convert, insideGst, microsToPaise, monthName, monthOf, placeOfSupply, rupees, splitTax, stateName } from "./money.mjs";
+import { convert, dayOf, insideGst, microsToPaise, monthName, monthOf, placeOfSupply, rupees, splitTax, stateName } from "./money.mjs";
 
 const B2CL_LIMIT = 100_000_00; // an interstate sale above this has its own table (5)
 export const EXPENSE_KINDS = {
@@ -40,7 +41,7 @@ function linesOf(sale, months) {
 }
 
 /**
- * profile: { gstin, home, apps: {id: {sac, rate, what}}, appleIndia, lut, ecoGoogle, ecoApple }
+ * profile: { gstin, home, registeredFrom, apps: {id: {sac, rate, what}}, appleIndia, lut, ecoGoogle, ecoApple }
  * sales / ads / expenses / receipts: as stored (store.mjs) · rates: {"2026-12:USD": "84.10"}
  */
 export function workingPapers({ months, profile, sales = [], ads = [], adFinals = {}, expenses = [], receipts = [], rates = {}, names = {} }) {
@@ -51,7 +52,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
   const appOf = (id) => ({ sac: "", rate: 18, what: names[id] || id, ...(profile.apps?.[id] || {}) });
   const domestic = [];
   const exports = [];
-  const left = { undecided: 0, theirs: 0, unpriced: 0 };
+  const left = { undecided: 0, theirs: 0, unpriced: 0, early: 0, earlyGst: 0 };
   const noRate = new Set();
   const noState = { web: 0, google: 0, apple: 0 };
   const toInr = (micros, currency, month) => {
@@ -62,7 +63,16 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
     return null;
   };
 
+  // Sold before the registration started: not part of any return, and never invoiced with GST.
+  const early = (s) => !!profile.registeredFrom && dayOf(s.at) < profile.registeredFrom;
   for (const l of sales.flatMap((s) => linesOf(s, months))) {
+    if (early(l.sale)) {
+      left.early += 1;
+      if (l.sale.gstPaise > 0) left.earlyGst += 1;
+      const paid = Number.isFinite(l.sale.amountMicros) && l.sale.currency ? toInr(l.micros, l.sale.currency, l.month) : null;
+      if (paid !== null) income.push({ from: l.sale.channel, paise: paid });
+      continue;
+    }
     const s = l.sale;
     if (!Number.isFinite(s.amountMicros) || !s.currency) {
       left.unpriced += 1;
@@ -142,6 +152,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
     if (!profile.gstin) say("e", "Your GSTIN isn't set.", "setup");
     if (!home) say("e", "Your own state isn't set, so CGST + SGST and IGST can't be told apart.", "setup");
     if (left.undecided) say("e", `${left.undecided} App Store sale(s) in India are left out: say in Setup who pays the GST on them, you or Apple.`, "setup");
+    if (left.early) say(left.earlyGst ? "e" : "w", `${left.early} sale line(s) are from before your GST registration (${profile.registeredFrom}) and are left out.${left.earlyGst ? ` ${left.earlyGst} of their invoices show GST, which you couldn't charge yet: correct or refund them.` : ""}`, "sales");
     if (left.unpriced) say("e", `${left.unpriced} sale(s) are left out because the store didn't report a price. Look them up in the store's own console.`, "sales");
     for (const r of noRate) say("e", `No exchange rate for ${r}: those amounts are left out.`, "ads");
     if (noState.web) say("e", `${noState.web} website sale line(s) have no buyer's state. They are counted in ${stateName(home) || "your state"}, but the invoice must show the buyer's state.`, "sales");

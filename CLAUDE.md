@@ -35,6 +35,7 @@ keep true when changing it. Working on SkillStar? Read `apps/skillstar/CLAUDE.md
 - The company's, so its routes run in no app and its data is in the company database. Never in MCP, never to an AI.
 - `gst.mjs` is pure calculation in whole paise: change a rule there with a test. What can't be worked out is left out **and said**.
 - Sales carry no buyer: `cleanSale` picks fields one by one. An app's token only goes to its own feed's address, no redirects.
+- `filing.mjs`: which returns exist and the clicks on gst.gov.in. Change a step only after checking the portal's own guide.
 - It prepares, it never files. It never wakes the host. No real figures, GSTIN or account ids in this repo.
 
 ## Phone (`src/phone.mjs`)

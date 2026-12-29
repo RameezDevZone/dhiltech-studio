@@ -1,4 +1,4 @@
-// Zip in and out (a store's report, the pack for the accountant), CSV in and out. No packages.
+// Zip in and out (a store's report, the pack for one filing period), CSV in and out. No packages.
 import { crc32, inflateRawSync } from "node:zlib";
 
 const MAX = 50 * 1048576;

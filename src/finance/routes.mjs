@@ -2,8 +2,9 @@
 // host, the login and the X-Studio header. Nothing here is registered in MCP or handed to an AI.
 import { zip, csv } from "./files.mjs";
 import { disconnectAds, googleStatus, saveClient } from "./googleAds.mjs";
+import { filingOf, guide, onceList, periodOf, schedule } from "./filing.mjs";
 import { dueDates, EXPENSE_KINDS, inIndia, sheets, workingPapers } from "./gst.mjs";
-import { addMonths, dayOf, financialYear, isMonth, monthOf, monthRange, quarterOf, rupees, STATES, stateName } from "./money.mjs";
+import { addMonths, dayOf, financialYear, isMonth, monthOf, monthRange, rupees, STATES, stateName } from "./money.mjs";
 import { importEarnings } from "./playEarnings.mjs";
 import * as store from "./store.mjs";
 import { feeds, financeRunning, syncFinance, syncState } from "./sync.mjs";
@@ -28,8 +29,7 @@ const work = (r, months) => workingPapers({ ...r, months, rates: r.profile.rates
 
 /** The period a month is filed in: itself, or its quarter. */
 export async function period(month) {
-  const { filing } = await store.readProfile();
-  return filing === "quarterly" ? quarterOf(month) : [month];
+  return periodOf(month, await store.readProfile());
 }
 const figuresOf = (form, p) => JSON.stringify(form === "GSTR-1" ? p.gstr1 : form === "GSTR-3B" ? p.gstr3b : p.gstr3b.cash);
 export async function gst(month) {
@@ -37,7 +37,9 @@ export async function gst(month) {
   const r = await records(months);
   const papers = work(r, months);
   const filed = new Map((await store.listFilings()).map((f) => [f._id, f]));
-  const returns = months.flatMap((m) => dueDates(m, r.profile).map((d) => {
+  // Nothing is due for months before the registration started.
+  const due = months.filter((m) => m >= (r.profile.registeredFrom || "").slice(0, 7));
+  const returns = due.flatMap((m) => dueDates(m, { filing: filingOf(m, r.profile), home: r.profile.home }).map((d) => {
     const key = d.form === "PMT-06" ? m : months.at(-1);
     const f = filed.get(`${key}:${d.form}`);
     // PMT-06 is one month's payment, the other two are the whole period's.
@@ -45,6 +47,31 @@ export async function gst(month) {
     return { ...d, period: key, filedOn: f?.filedOn || null, arn: f?.arn || "", changed: !!f && f.figures !== now };
   }));
   return { month, months, quarterly: months.length > 1, papers, returns };
+}
+/** Every return since the registration started, the steps for each one that can be filed, and the one-time jobs. */
+export async function filing({ steps = true } = {}) {
+  const profile = await store.readProfile();
+  const today = dayOf(new Date());
+  const once = onceList(profile, today);
+  if (!profile.registeredFrom) return { today, registered: false, returns: [], once, unsure: [] };
+  // Whole quarters, so a quarterly return has all its months.
+  const first = profile.registeredFrom.slice(0, 7);
+  const span = [];
+  for (let m = first; m <= addMonths(monthOf(new Date()), 2); m = addMonths(m, 1)) span.push(m);
+  const r = await records(span);
+  const made = new Map();
+  const papersFor = (months) => made.get(months.join()) || made.set(months.join(), work(r, months)).get(months.join());
+  const filings = new Map((await store.listFilings()).map((f) => [f._id, f]));
+  const returns = schedule({ profile, today, papersFor, filings }).map((x) => {
+    const papers = papersFor(x.months);
+    const f = filings.get(`${x.period}:${x.form}`);
+    return { ...x, changed: !!f && f.figures !== figuresOf(x.form, papers), fix: papers.issues.filter((i) => i.level === "e"), ...(steps && x.open && !x.filedOn ? { steps: guide(x, papers) } : {}) };
+  });
+  // Money the Studio can't see would make a return look nil when it isn't.
+  const google = await googleStatus();
+  const state = await syncState();
+  const unsure = [...(google.connected ? [] : ["AdSense and AdMob (not connected)"]), ...(await feeds()).filter((f) => !f.ready || !state.sources?.[f.app]?.okAt).map((f) => `${f.name}'s sales (not read yet)`)];
+  return { today, registered: true, returns, once, unsure };
 }
 async function file({ period: key, form, filedOn, arn }) {
   if (!isMonth(key)) throw new Error("Choose a month.");
@@ -118,7 +145,7 @@ export async function financeRoutes({ req, res, url, method, send, body, rawBody
   const get = method === "GET";
   const post = method === "POST";
 
-  if (get && !b) return ok({ month, running: financeRunning(), sync: await syncState(), feeds: await feeds(), google: await googleStatus(), year: await year(month), gst: await gst(month) });
+  if (get && !b) return ok({ month, running: financeRunning(), sync: await syncState(), feeds: await feeds(), google: await googleStatus(), year: await year(month), gst: await gst(month), next: (await filing({ steps: false })).returns.find((x) => x.next) || null });
   if (b === "sync" && post) {
     syncFinance().catch(() => {});
     return ok({ running: true }, 202);
@@ -154,6 +181,7 @@ export async function financeRoutes({ req, res, url, method, send, body, rawBody
     return ok({ month, ads, adsense, admob, rates: profile.rates, adFinals: profile.adFinals, google: await googleStatus(), sync: await syncState() });
   }
   if (b === "gst" && get) return ok(await gst(month));
+  if (b === "filing" && get) return ok(await filing());
   if (b === "filed" && post) {
     await file(await body(req));
     return ok({ ok: true });

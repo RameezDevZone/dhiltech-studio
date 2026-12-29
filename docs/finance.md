@@ -1,13 +1,13 @@
 # 💰 Finance
 
 The whole company's money in one place: sales from every app, AdSense and AdMob, bills, payouts and the figures for
-GST returns. It prepares; **you or your accountant file**. Nothing is ever sent to the GST portal, and nothing here is
-offered to Claude or any other AI.
+GST returns, with the steps to file them. **You file**, on gst.gov.in: the GST system takes returns only from its own site
+or through a licensed provider (GSP). Nothing here is offered to Claude or any other AI.
 
 ## Set it up once (Finance → Setup)
 
-1. **Your business**: GSTIN, monthly or quarterly filing, LUT number and last day, and who pays the GST on App Store
-   sales in India. Ask your accountant about the last one; until it's set, those sales stay out of the GST figures.
+1. **Your business**: GSTIN, the day the registration started, monthly or quarterly filing, LUT number and last day. App
+   Store sales in India are Apple's to pay GST on (its agreement, Schedule 2, Exhibit B), so they stay out of your return.
 2. **Each app**: service code (SAC) and GST rate.
 3. **AdSense and AdMob**: a Google Cloud client (the page lists the steps), then **Connect Google** with the account
    that owns them. Both APIs only work with a person's sign-in. The Studio asks for read-only access.
@@ -20,8 +20,12 @@ offered to Claude or any other AI.
 2. **Sales**: add Google Play's earnings report. It fills in the buyer's state and Google's fee.
 3. **Expenses**: add bills with their PDF. Google's and Apple's service fees go here too.
 4. **Payouts**: what reached the bank, TDS and TCS, with the FIRC for money from abroad.
-5. **GST**: clear what's under “Check first”, download the zip, file, then click **I filed this**. If a figure changes
-   later, the page says so.
+5. **File GST**: every return since your registration, oldest first, with the due date and about what a late one costs.
+   Follow the steps, copy the figures into the named boxes, then click **I filed this**. If a figure changes later, the
+   page says so. **GST figures** has the tables behind it and one zip with everything.
+
+A return is due even for a month without sales (a nil return). “Do once” on the same page lists the bank account, the LUT
+and the choice of quarterly returns.
 
 ## How the figures are made
 
@@ -29,9 +33,12 @@ offered to Claude or any other AI.
 - Prices include GST. An invoice's own split is used when there is one.
 - Website and Google Play sales to buyers in India: you owe the GST. Buyers abroad and Google's ad payments: exports.
 - Test purchases never count. A sale without a price or an exchange rate is left out, and the page says so.
+- A quarterly choice starts with the quarter you pick; months before it stay monthly.
+- Late fees are an estimate (₹50 a day, ₹20 for nil, capped at ₹2,000 and ₹500). The portal works out the real one.
 - Reverse-charge GST is always paid in cash. Only the period's own credit is used; older credit is on the GST portal.
 
-These rules were checked against Google's help pages and public guidance in December 2026. Your accountant's word wins.
+These rules were checked against Google's help pages and the GST portal's own guides in December 2026. Rules change: when the portal
+says something else, the portal wins. Sales from before the registration started are left out of every return.
 
 ## A new app's sales feed
 

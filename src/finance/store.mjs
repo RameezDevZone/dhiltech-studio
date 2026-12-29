@@ -7,7 +7,7 @@ import { companyCol } from "../db.mjs";
 import { appIds, hasApp, profileOf } from "../registry.mjs";
 import { open, seal } from "../secretbox.mjs";
 import { EXPENSE_KINDS } from "./gst.mjs";
-import { convert, isDay, isMonth, splitTax, stateCode, toPaise, validGstin } from "./money.mjs";
+import { convert, isDay, isMonth, quarterOf, splitTax, stateCode, toPaise, validGstin } from "./money.mjs";
 
 const cols = {
   sales: "finance_sales", extras: "finance_sale_extras", ads: "finance_ads", expenses: "finance_expenses", receipts: "finance_receipts",
@@ -32,7 +32,7 @@ const text = (v, max = 200) => String(v ?? "").trim().slice(0, max);
 export const appNames = () => Object.fromEntries(appIds().map((id) => [id, profileOf(id).name]));
 
 // ── Setup ──────────────────────────────────────────────────────────────────
-const BLANK = { legalName: "", gstin: "", home: "", filing: "monthly", appleIndia: "", lutArn: "", lutUntil: "", ecoGoogle: "", ecoApple: "", apps: {}, rates: {}, adFinals: {} };
+const BLANK = { legalName: "", gstin: "", home: "", registeredFrom: "", filing: "monthly", quarterlyFrom: "", done: {}, appleIndia: "apple", lutArn: "", lutUntil: "", ecoGoogle: "", ecoApple: "", apps: {}, rates: {}, adFinals: {} };
 export async function readProfile() {
   const doc = await (await fin("config")).findOne({ _id: "finance" });
   const p = { ...BLANK, ...(doc?.values || {}) };
@@ -58,6 +58,15 @@ export async function saveProfile(p) {
   }
   if ("filing" in p) set.filing = p.filing === "quarterly" ? "quarterly" : "monthly";
   if ("appleIndia" in p) set.appleIndia = ["me", "apple"].includes(p.appleIndia) ? p.appleIndia : "";
+  if ("registeredFrom" in p) {
+    if (p.registeredFrom && !isDay(p.registeredFrom)) throw new Error("The day your registration started must be a date.");
+    set.registeredFrom = p.registeredFrom || "";
+  }
+  if ("quarterlyFrom" in p) {
+    if (p.quarterlyFrom && (!isMonth(p.quarterlyFrom) || quarterOf(p.quarterlyFrom)[0] !== p.quarterlyFrom)) throw new Error("Quarterly filing starts in January, April, July or October.");
+    set.quarterlyFrom = p.quarterlyFrom || "";
+  }
+  if (["bank", "play"].includes(p.tick?.id)) set[`done.${p.tick.id}`] = p.tick.on === true;
   if ("lutArn" in p) set.lutArn = text(p.lutArn, 40);
   if ("lutUntil" in p) {
     if (p.lutUntil && !isDay(p.lutUntil)) throw new Error("The LUT's last day must be a date.");
