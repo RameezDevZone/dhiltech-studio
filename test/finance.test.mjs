@@ -292,8 +292,11 @@ describe("finance: the Studio", () => {
     assert.deepEqual([b.returns[0].arn, b.returns[0].changed, b.returns[0].steps, b.returns[1].next], ["AA32", false, undefined, true]);
     assert.equal((await call("?month=2026-12")).next.form, "GSTR-3B");
     assert.equal((await call("/gst?month=2026-08")).returns.length, 0);
+    await store.markFiled({ period: "2026-09", form: "GSTR-3B", filedOn: "2026-12-29", arn: "AA33", figures: "old" });
     await call("/filed", "POST", { period: "2026-09", form: "GSTR-1", filedOn: "2026-12-29", arn: "AA32", nil: true });
-    assert.equal((await call("/filing")).returns[0].changed, false);
+    const c = (await call("/filing")).returns;
+    assert.deepEqual([c[0].changed, c[1].changed, c[1].arn], [false, false, "AA33"]);
+    await call("/filed?period=2026-09&form=GSTR-3B", "DELETE");
     await call("/filed?period=2026-09&form=GSTR-1", "DELETE");
   });
   it("reads an app's sales, drops anything personal, and keeps the token off other addresses", async () => {

@@ -86,6 +86,10 @@ async function file({ period: key, form, filedOn, arn, nil }) {
   const moved = nil && form !== "PMT-06" ? Object.fromEntries(months.map((m) => [m, nextPeriod(months, r.profile)])) : null;
   const papers = work({ ...r, moved: { ...r.moved, ...moved } }, months);
   await store.markFiled({ period: key, form, filedOn, arn, moved, figures: figuresOf(form, papers) });
+  // The other return of that period was nil too, so it isn't "changed" by the move.
+  const other = { "GSTR-1": "GSTR-3B", "GSTR-3B": "GSTR-1" }[form];
+  const twin = moved && (await store.listFilings()).find((f) => f._id === `${key}:${other}`);
+  if (twin) await store.markFiled({ ...twin, moved, figures: figuresOf(other, papers) });
 }
 
 /** Twelve months side by side: what came in, by where it came from, and the GST on it. */
