@@ -262,9 +262,9 @@ export async function readFile(id) {
 
 // ── What was filed ─────────────────────────────────────────────────────────
 export const FORMS = ["GSTR-1", "GSTR-3B", "PMT-06"];
-export async function markFiled({ period, form, filedOn, arn, figures }) {
+export async function markFiled({ period, form, filedOn, arn, figures, moved = null }) {
   if (!FORMS.includes(form) || !isDay(filedOn)) throw new Error("Choose the return and the day you filed it.");
-  await (await fin("filings")).updateOne({ _id: `${period}:${form}` }, { $set: { period, form, filedOn, arn: text(arn, 40), figures, at: new Date() } }, { upsert: true });
+  await (await fin("filings")).updateOne({ _id: `${period}:${form}` }, { $set: { period, form, filedOn, arn: text(arn, 40), figures, moved, at: new Date() } }, { upsert: true });
 }
 export const unmarkFiled = async (period, form) => (await fin("filings")).deleteOne({ _id: `${period}:${form}` });
 export const listFilings = async () => (await fin("filings")).find({}).sort({ _id: -1 }).toArray();

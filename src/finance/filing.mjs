@@ -19,6 +19,10 @@ export function filingOf(month, profile) {
 }
 export const periodOf = (month, profile) => (filingOf(month, profile) === "quarterly" ? quarterOf(month) : [month]);
 
+/** The return that takes what a nil one left out: the next period's, by its last month. */
+export function nextPeriod(months, profile) {
+  return periodOf(addMonths(months.at(-1), 1), profile).at(-1);
+}
 /** Nothing sold, nothing from abroad, nothing owed and no credit: the return is a nil one. */
 export function isNil(form, p) {
   const { b2cs, exports, docs, eco } = p.gstr1;
@@ -53,8 +57,10 @@ export function schedule({ profile, today, papersFor, filings = new Map() }) {
       out.push({ ...d, period: month, months: d.form === "PMT-06" ? [month] : months, nil, open: month < now, late, fee: d.form === "PMT-06" ? 0 : lateFee(late, nil), filedOn: filed?.filedOn || null, arn: filed?.arn || "" });
     }
   }
-  const first = out.find((r) => r.open && !r.filedOn);
-  return out.map((r) => ({ ...r, next: r === first, blockedBy: first && r.open && !r.filedOn && r !== first ? { form: first.form, period: first.period } : null }));
+  const waiting = out.filter((r) => r.open && !r.filedOn);
+  // The portal wants returns in order; a monthly payment never holds one up.
+  const first = waiting.find((r) => r.form !== "PMT-06");
+  return out.map((r) => ({ ...r, next: r === waiting[0], blockedBy: first && r.form !== "PMT-06" && !r.filedOn && r !== first ? { form: first.form, period: first.period } : null }));
 }
 
 const money = (l, paise) => [l, rupees(paise)];
@@ -122,8 +128,8 @@ function gstr3b(nil, p) {
     out.push(step("Tile 3.2, sales to other states", "Filled from your GSTR-1. Compare, then CONFIRM.", [...by].map(([place, x]) => ({ row: placeOfSupply(place), values: [money("Taxable value", x.taxable), money("Integrated tax", x.igst)] }))));
   }
   if (credit) out.push(step("Tile 4, credit for GST you paid", "Compare with what the portal took from your suppliers. Claim only bills that are in its GSTR-2B statement. CONFIRM.", [["4A(2) Import of services", b.itc.import], ["4A(3) Reverse charge", b.itc.reverse], ["4A(5) All other credit", b.itc.other]].filter(([, x]) => x.igst || x.cgst || x.sgst).map(([row, x]) => ({ row, values: c(x) }))));
-  out.push(step("Tile 5.1, interest and late fee", "The portal fills this in. If you're late with tax to pay, tick the declaration and click RE-COMPUTE INTEREST. CONFIRM."));
-  out.push(step("Pay", `SAVE GSTR3B, then PROCEED TO PAYMENT. If your cash ledger is short, click CREATE CHALLAN and pay by UPI, card or net banking, come back, then MAKE PAYMENT / POST CREDIT TO LEDGER. The portal rounds tax to whole rupees. Older credit${b.tcs ? " and the TCS the stores took" : ""} can lower this.`, [
+  out.push(step("Tile 5.1, interest and late fee", "The portal fills this in. If you're late with tax to pay, tick the declaration and click RE-COMPUTE INTEREST. It may ask which month the tax belongs to: use the lines below. CONFIRM.", p.missed.map((x) => ({ row: `From ${monthName(x.month)}, filed as nil`, values: [money("Taxable value", x.taxable), money("Tax", x.tax)] }))));
+  out.push(step("Pay", `SAVE GSTR3B, then PROCEED TO PAYMENT. If your cash ledger is short, click CREATE CHALLAN and pay by UPI, card or net banking, come back, then MAKE PAYMENT / POST CREDIT TO LEDGER. The portal rounds tax to whole rupees. ${p.months.length > 1 ? "What you paid with PMT-06 is in your cash ledger already. " : ""}Older credit${b.tcs ? " and the TCS the stores took" : ""} can lower this.`, [
     { row: "About what you pay", values: [money("Integrated tax", b.cash.igst), money("Central tax", b.cash.cgst), money("State/UT tax", b.cash.sgst), ...(b.cash.reverse ? [money("Reverse charge, in cash", b.cash.reverse)] : [])] }]));
   return [...out, sign("GSTR-3B")];
 }
@@ -132,7 +138,7 @@ function pay(r, p) {
   const c = p.gstr3b.cash;
   return [
     step("Open a challan", "Sign in at gst.gov.in, then Services → Payments → Create Challan. Reason: “Monthly payment for quarterly taxpayer”, then “Challan on self-assessment basis”.", [{ row: "", values: [["Financial Year", fy(r.period)], ["Period", monthName(r.period).split(" ")[0]]] }]),
-    step("Type the tax and pay", "GENERATE CHALLAN, then pay by UPI, card or net banking.", [{ row: "", values: [money("Integrated tax", c.igst), money("Central tax", c.cgst), money("State/UT tax", c.sgst), ...(c.reverse ? [money("of which reverse charge", c.reverse)] : [])] }]),
+    step("Type the tax and pay", "GENERATE CHALLAN, then pay by UPI, card or net banking. Past the 25th there is no late fee, only interest at 18% a year, which the quarter's GSTR-3B asks for.", [{ row: "", values: [money("Integrated tax", c.igst), money("Central tax", c.cgst), money("State/UT tax", c.sgst), ...(c.reverse ? [money("of which reverse charge", c.reverse)] : [])] }]),
     step("Tell the Studio", "Click “I filed this” here and paste the challan number (CPIN)."),
   ];
 }
@@ -148,7 +154,7 @@ export function onceList(profile, today) {
   const items = [
     { id: "bank", title: "Add your bank account to the registration", by: profile.registeredFrom ? new Date(Date.parse(profile.registeredFrom) + 30 * DAY).toISOString().slice(0, 10) : "", why: "Due within 30 days of registering or before the first GSTR-1. Without it the registration is suspended automatically.", how: "Services → Registration → Amendment of Registration Non-Core Fields → Bank Accounts → ADD NEW. Then Verification, sign with EVC.", link: "https://www.taxmann.com/post/blog/gstn-enables-auto-suspension-of-gst-registration-for-missing-bank-details-under-rule-10a/" },
     { id: "lut", title: `File the LUT for ${fy(now)}`, by: "", why: "It lets you receive AdSense, AdMob and other money from abroad without paying IGST first. File it before that income starts, and again every April.", how: `Services → User Services → Furnish Letter of Undertaking (LUT). Choose ${fy(now)}, tick the three declarations, enter two witnesses and the place, sign with EVC. Then put the ARN and last day in Setup.`, link: "https://www.setindiabiz.com/blog/how-to-file-gst-lut", done: !!profile.lutUntil && profile.lutUntil >= today },
-    { id: "filing", title: `Choose quarterly returns from ${monthName(nextQuarter)}, if you like`, by: `${nextQuarter}-${nextQuarter.endsWith("-04") ? "30" : "31"}`, why: "Two returns every three months instead of two every month. Tax, if any, is still paid monthly. The portal only offers it when your last due GSTR-3B is filed.", how: "Services → Returns → Opt-in for Quarterly Return. Then choose “Every quarter” and its first month in Setup.", link: "https://tutorial.gst.gov.in/userguide/returns/FAQs_change_profile.htm", done: profile.filing === "quarterly" },
+    { id: "filing", title: profile.filing === "quarterly" ? `Quarterly returns, from ${monthName(profile.quarterlyFrom || first)}` : `Choose quarterly returns from ${monthName(nextQuarter)}, if you like`, by: `${nextQuarter}-${nextQuarter.endsWith("-04") ? "30" : "31"}`, why: "Two returns every three months instead of two every month. Tax, if any, is still paid monthly. The portal only offers it when your last due GSTR-3B is filed.", how: "Services → Returns → Opt-in for Quarterly Return. Then choose “Every quarter” and its first month in Setup.", link: "https://tutorial.gst.gov.in/userguide/returns/FAQs_change_profile.htm", done: profile.filing === "quarterly" },
     { id: "play", title: "Let your apps' servers read Google Play prices", by: "", why: "Without it, new Google Play purchases arrive here without a price.", how: "Play Console → Users and permissions → the service account → tick “View financial data”.", link: "" },
   ];
   return items.map((i) => ({ ...i, done: i.done ?? !!done[i.id], tick: i.done === undefined }));

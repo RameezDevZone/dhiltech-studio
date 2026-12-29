@@ -124,7 +124,7 @@ describe("finance: filing", () => {
     assert.deepEqual([r[0].due, r[0].late, r[0].fee, r[0].next, r[0].blockedBy], ["2026-10-11", 79, 50000, true, null]);
     assert.deepEqual([r[5].due, r[5].late, r[5].fee], ["2026-12-20", 9, 18000]);
     assert.deepEqual(r[5].blockedBy, { form: "GSTR-1", period: "2026-09" });
-    assert.deepEqual([r[7].open, r[7].late, r[7].blockedBy], [false, 0, null]);
+    assert.deepEqual([r[7].open, r[7].late, r[7].blockedBy], [false, 0, { form: "GSTR-1", period: "2026-09" }]);
     assert.deepEqual(f.schedule({ profile: { ...mine, registeredFrom: "" }, today: "2026-12-29", papersFor: make() }), []);
   });
   it("moves on to the next return once one is filed", () => {
@@ -145,6 +145,24 @@ describe("finance: filing", () => {
     assert.deepEqual(short(r), ["2027-01 PMT-06", "2027-03 GSTR-1", "2027-03 GSTR-3B", "2027-04 PMT-06"].slice(0, 3));
     assert.deepEqual([r[1].due, r[2].due, r[2].nil], ["2027-04-13", "2027-04-22", false]);
     assert.match(JSON.stringify(f.guide(r[0], make({ sales }, later)(["2027-01"]))), /Create Challan.*22\.88/);
+  });
+  it("carries what a nil return left out into the next one", () => {
+    const q = { ...mine, filing: "quarterly", quarterlyFrom: "2026-10" };
+    assert.equal(f.nextPeriod(["2026-09"], q), "2026-12");
+    assert.equal(f.nextPeriod(["2026-09"], mine), "2026-10");
+    const sales = [sale({ at: new Date("2026-09-27T06:00:00Z"), invoiceNo: "S/1", amountMicros: 100_000_000 }), sale({ at: new Date("2026-10-09T06:00:00Z"), invoiceNo: "S/2", amountMicros: 99_000_000 })];
+    const papersFor = make({ sales, moved: { "2026-09": "2026-12" } }, q);
+    assert.ok(f.isNil("GSTR-1", papersFor(["2026-09"])));
+    assert.equal(papersFor(["2026-10"]).gstr3b.taxable.taxable, 8390); // the monthly payment is October's own
+    const quarter = papersFor(["2026-10", "2026-11", "2026-12"]);
+    assert.equal(quarter.gstr3b.taxable.taxable, 8475 + 8390);
+    assert.deepEqual(quarter.missed, [{ month: "2026-09", count: 1, taxable: 8475, tax: 1525 }]);
+    assert.deepEqual([quarter.gstr1.docs[0].from, quarter.gstr1.docs[0].total], ["S/1", 2]);
+    const filings = new Map(["GSTR-1", "GSTR-3B"].map((x) => [`2026-09:${x}`, { filedOn: "2026-10-18", arn: "A" }]));
+    const r = f.schedule({ profile: q, today: "2026-12-29", papersFor, filings });
+    assert.deepEqual(short(r), ["2026-09 GSTR-1", "2026-09 GSTR-3B", "2026-10 PMT-06", "2026-12 GSTR-1", "2026-12 GSTR-3B"]);
+    assert.deepEqual([r[2].next, r[2].late, r[2].fee, r[3].due, r[3].open, r[3].blockedBy, r[4].due], [true, 34, 0, "2027-01-13", false, null, "2027-01-22"]);
+    assert.match(JSON.stringify(f.guide(r[4], quarter)), /From September 2026, filed as nil.*84\.75.*15\.25/);
   });
   it("leaves sales from before the registration out, and says so", () => {
     const old = sale({ at: new Date("2026-09-24T06:00:00Z"), invoiceNo: "A1", taxablePaise: 25424, gstPaise: 4576 });
@@ -274,6 +292,8 @@ describe("finance: the Studio", () => {
     assert.deepEqual([b.returns[0].arn, b.returns[0].changed, b.returns[0].steps, b.returns[1].next], ["AA32", false, undefined, true]);
     assert.equal((await call("?month=2026-12")).next.form, "GSTR-3B");
     assert.equal((await call("/gst?month=2026-08")).returns.length, 0);
+    await call("/filed", "POST", { period: "2026-09", form: "GSTR-1", filedOn: "2026-12-29", arn: "AA32", nil: true });
+    assert.equal((await call("/filing")).returns[0].changed, false);
     await call("/filed?period=2026-09&form=GSTR-1", "DELETE");
   });
   it("reads an app's sales, drops anything personal, and keeps the token off other addresses", async () => {

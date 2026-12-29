@@ -128,24 +128,25 @@ async function filing(el) {
   const key = (r) => `${r.period}|${r.form}`;
   const name = (r) => `${r.form} for ${r.months.length > 1 ? `${label(r.months[0])} to ${label(r.months.at(-1))}` : label(r.period)}`;
   const can = f.returns.filter((r) => r.steps);
-  const now = can.find((r) => key(r) === shown) || can.find((r) => r.next);
-  const late = can.filter((r) => r.late);
+  const now = can.find((r) => key(r) === shown) || can.find((r) => r.next) || can[0];
+  const late = can.filter((r) => r.late && r.form !== "PMT-06");
   const fees = late.reduce((n, r) => n + r.fee, 0);
   const portal = `<a href="https://www.gst.gov.in" target="_blank" rel="noopener"><button type="button">Open gst.gov.in ↗</button></a>`;
   el.innerHTML = `
     <p class="hint lead">Keep this page and the GST site side by side: it shows what to click, and your own figures to copy into each box. No app can file for you unless a licensed GST provider (GSP) connects it, and a return is due <b>even for a month with no sales</b>.</p>
     ${f.registered ? "" : `<div class="checks"><div class="e">✖ Enter the day your GST registration started, so the Studio knows your returns. <button class="ghost sm" data-go="setup">Open Setup</button></div></div>`}
     ${late.length ? `<div class="checks"><div class="e">✖ ${late.length} return(s) aren't marked as filed and their date has passed. If you filed them already, click “I filed this”. If not, file them oldest first. Late fee: up to about ${inr(fees, 0)} by the usual rules; the portal shows the real one.</div></div>` : ""}
-    ${now ? `<div class="panel"><div class="bar"><h3 style="margin:0">${name(now)}${now.nil ? ` <span class="tag">nil</span>` : ""}</h3><span class="${now.late ? "bad-t" : "hint"}">Due ${day(now.due)}${now.late ? `, ${now.late} days ago` : ""}</span><span class="grow"></span>${portal}</div>
+    ${now ? `<div class="panel"><div class="bar"><h3 style="margin:0">${name(now)}${now.nil ? ` <span class="tag">nil</span>` : ""}</h3>${now.open ? "" : `<span class="tag">opens after ${label(now.period)}</span>`}<span class="${now.late ? "bad-t" : "hint"}">Due ${day(now.due)}${now.late ? `, ${now.late} days ago` : ""}</span><span class="grow"></span>${portal}</div>
+      ${now.open ? "" : `<div class="checks"><div class="w">⚠ The portal takes this one from the 1st of next month. The figures below are so far, and grow with new sales.</div></div>`}
       ${now.blockedBy ? `<div class="checks"><div class="w">⚠ File ${now.blockedBy.form} for ${label(now.blockedBy.period)} first: the portal takes them in order.</div></div>` : ""}
       ${f.unsure.length ? `<div class="checks"><div class="w">⚠ The Studio can't see ${esc(f.unsure.join(", "))}. ${now.nil ? "File it as nil only if there was no money from there." : "Add that money yourself."}</div></div>` : ""}
       ${now.fix.length ? `<p><b>Fix first</b></p><div class="fix">${issues(now.fix)}</div>` : ""}
       <ol class="steps">${now.steps.map((s) => `<li><b>${esc(s.title)}</b>${s.text ? `<p>${esc(s.text)}</p>` : ""}${boxes(s.boxes)}</li>`).join("")}</ol>
       ${now.lines.length ? `<details class="once" open><summary><b>The sales behind these figures</b></summary>${table(["Date", "App", "Through", "Invoice", "Buyer is in", ">Paid", ">Before GST", ">IGST", ">CGST", ">SGST"], now.lines.map((x) => `<tr><td class="nowrap">${day(x.at)}</td><td>${esc(x.app)}</td><td>${WHO[x.via]}${x.refund ? ` <span class="tag">refund</span>` : ""}</td><td>${esc(x.ref)}</td><td>${x.place ? esc(x.place) : `<span class="warn-t">State unknown</span>`}</td>${["total", "taxable", "igst", "cgst", "sgst"].map((k) => `<td class="n">${inr(x[k])}</td>`).join("")}</tr>`), "")}</details>` : ""}
-      <div class="inline"><button data-file="${key(now)}">✓ I filed this</button><span class="hint">Click a figure to copy it.</span></div></div>` : f.registered ? `<div class="checks"><div class="g">✓ Every return up to last month is filed.</div></div>` : ""}
+      <div class="inline">${now.open ? `<button data-file="${key(now)}">✓ I filed this</button>` : ""}<span class="hint">Click a figure to copy it.</span></div></div>` : f.registered ? `<div class="checks"><div class="g">✓ Every return is filed.</div></div>` : ""}
     ${f.registered ? `<h3>All your returns</h3>${table(["Return", "Due", ">Late fee, about", "Filed", ""], f.returns.map((r) => `<tr><td><b>${name(r)}</b>${r.nil && r.open ? ` <span class="tag">nil</span>` : ""}</td><td class="nowrap ${r.late ? "bad-t" : ""}">${day(r.due)}${r.late ? " (passed)" : ""}</td><td class="n">${r.fee ? inr(r.fee, 0) : ""}</td>
       <td>${r.filedOn ? `<span class="ok-t">✓ ${day(r.filedOn)}</span> ${esc(r.arn)}${r.changed ? `<br><span class="warn-t">The figures changed after you filed. Correct it in the next return.</span>` : ""}` : r.open ? "Not marked" : "Opens after the period ends"}</td>
-      <td class="nowrap">${r.filedOn ? `<button class="ghost sm" data-unfile="${key(r)}">Undo</button>` : r.open ? `<button class="ghost sm" data-how="${key(r)}">Steps</button> <button class="ghost sm" data-file="${key(r)}">I filed this</button>` : ""}</td></tr>`), "")}
+      <td class="nowrap">${r.filedOn ? `${r.nil || r.form === "PMT-06" ? "" : `<button class="ghost sm" data-nil="${key(r)}|${r.filedOn}|${esc(r.arn)}">It was filed as nil</button> `}<button class="ghost sm" data-unfile="${key(r)}">Undo</button>` : `<button class="ghost sm" data-how="${key(r)}">Steps</button>${r.open ? ` <button class="ghost sm" data-file="${key(r)}">I filed this</button>` : ""}`}</td></tr>`), "")}
     <p class="hint">Check it against the Returns Dashboard on the GST site, which shows what is really filed.</p>` : ""}
     <h3>Do once</h3>${f.once.map((o) => `<details class="panel once" ${o.done ? "" : "open"}><summary>${o.done ? "✅" : "⬜"} <b>${esc(o.title)}</b>${o.by && !o.done ? ` <span class="${o.by < f.today ? "bad-t" : "hint"}">by ${day(o.by)}</span>` : ""}</summary>
       <p>${esc(o.why)}</p><p><b>Where:</b> ${esc(o.how)}</p><div class="inline">${o.tick ? `<label class="check"><input type="checkbox" data-tick="${o.id}" ${o.done ? "checked" : ""}> Done</label>` : `<button class="ghost sm" data-go="setup">Enter it in Setup</button>`}${o.link ? `<a class="btn-link" href="${o.link}" target="_blank" rel="noopener">Where this comes from ↗</a>` : ""}</div></details>`).join("")}
@@ -155,6 +156,10 @@ async function filing(el) {
   $$(".fix [data-go]", el).forEach((b) => (b.onclick = () => ((month = now.period), go(b.dataset.go))));
   wireReturns(el);
   $$("[data-how]", el).forEach((b) => (b.onclick = async () => ((shown = b.dataset.how), await filing(el), $("#fPart").scrollIntoView({ behavior: "smooth" }))));
+  $$("[data-nil]", el).forEach((b) => (b.onclick = () => {
+    const [period, form, filedOn, arn] = b.dataset.nil.split("|");
+    if (confirm(`${form} for ${label(period)} was filed as nil, though the Studio has sales for it? They move to your next return.`)) press(b, async () => (await api("/finance/filed", { method: "POST", body: { period, form, filedOn, arn, nil: true } }), filing(el)));
+  }));
   $$("[data-copy]", el).forEach((b) => (b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast(`Copied ${b.dataset.copy}`), () => toast("Couldn't copy: select it by hand."))));
   $$("[data-tick]", el).forEach((b) => (b.onchange = () => api("/finance/setup", { method: "PATCH", body: { tick: { id: b.dataset.tick, on: b.checked } } }).then(() => filing(el)).catch((e) => toast(e.message, 7000))));
 }

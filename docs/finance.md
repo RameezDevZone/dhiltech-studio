@@ -33,6 +33,9 @@ and the choice of quarterly returns.
 - Prices include GST. An invoice's own split is used when there is one.
 - Website and Google Play sales to buyers in India: you owe the GST. Buyers abroad and Google's ad payments: exports.
 - Test purchases never count. A sale without a price or an exchange rate is left out, and the page says so.
+- A month filed as nil that did have sales: click **It was filed as nil** on File GST. Its sales move to the next return,
+  with a note, and the portal adds interest (18% a year).
+- On quarterly filing, a month with tax to pay needs a payment (PMT-06) by the 25th. Late, it costs interest, not a fee.
 - A quarterly choice starts with the quarter you pick; months before it stay monthly.
 - Late fees are an estimate (₹50 a day, ₹20 for nil, capped at ₹2,000 and ₹500). The portal works out the real one.
 - Reverse-charge GST is always paid in cash. Only the period's own credit is used; older credit is on the GST portal.

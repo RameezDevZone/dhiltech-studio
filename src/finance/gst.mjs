@@ -32,19 +32,21 @@ const group = (rows, key) => {
 };
 
 /** A sale and its refunds as signed lines, each in the month it happened (a refund reduces that month). */
-function linesOf(sale, months) {
+function linesOf(sale, inReturn) {
   if (sale.test) return [];
   const out = [];
-  if (months.includes(monthOf(sale.at))) out.push({ sale, month: monthOf(sale.at), micros: sale.amountMicros, refund: false });
-  for (const r of sale.refunds || []) if (months.includes(monthOf(r.at))) out.push({ sale, month: monthOf(r.at), micros: -r.amountMicros, refund: true });
+  if (inReturn(monthOf(sale.at))) out.push({ sale, month: monthOf(sale.at), micros: sale.amountMicros, refund: false });
+  for (const r of sale.refunds || []) if (inReturn(monthOf(r.at))) out.push({ sale, month: monthOf(r.at), micros: -r.amountMicros, refund: true });
   return out;
 }
 
 /**
  * profile: { gstin, home, registeredFrom, apps: {id: {sac, rate, what}}, appleIndia, lut, ecoGoogle, ecoApple }
+ * moved: {"2026-09": "2026-12"}: that month was filed as nil, so what it had goes in the later month's return
  * sales / ads / expenses / receipts: as stored (store.mjs) · rates: {"2026-12:USD": "84.10"}
  */
-export function workingPapers({ months, profile, sales = [], ads = [], adFinals = {}, expenses = [], receipts = [], rates = {}, names = {} }) {
+export function workingPapers({ months, profile, sales = [], ads = [], adFinals = {}, expenses = [], receipts = [], rates = {}, names = {}, moved = {} }) {
+  const inReturn = (m) => months.includes(moved[m] || m);
   const issues = [];
   const say = (level, text, tab) => issues.push({ level, text, tab });
   const income = []; // everything customers and Google paid, whoever owes the GST on it
@@ -65,7 +67,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
 
   // Sold before the registration started: not part of any return, and never invoiced with GST.
   const early = (s) => !!profile.registeredFrom && dayOf(s.at) < profile.registeredFrom;
-  for (const l of sales.flatMap((s) => linesOf(s, months))) {
+  for (const l of sales.flatMap((s) => linesOf(s, inReturn))) {
     if (early(l.sale)) {
       left.early += 1;
       if (l.sale.gstPaise > 0) left.earlyGst += 1;
@@ -100,7 +102,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
   }
 
   // Ads: one line per network and month. The final figure Google paid replaces the estimate.
-  const adRows = group(ads.filter((a) => months.includes(a.date.slice(0, 7))), (a) => `${a.network}|${a.date.slice(0, 7)}|${a.currency}`);
+  const adRows = group(ads.filter((a) => inReturn(a.date.slice(0, 7))), (a) => `${a.network}|${a.date.slice(0, 7)}|${a.currency}`);
   for (const rows of adRows) {
     const { network, currency } = rows[0];
     const month = rows[0].date.slice(0, 7);
@@ -128,7 +130,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
 
   // GSTR-3B
   const out = domestic.reduce(add, taxes());
-  const mine = expenses.filter((e) => months.includes(e.date.slice(0, 7)));
+  const mine = expenses.filter((e) => inReturn(e.date.slice(0, 7)));
   const reverse = mine.filter((e) => ["import", "rcm"].includes(e.kind)).reduce(add, taxes());
   const credit = (kinds) => mine.filter((e) => e.claim && kinds.includes(e.kind)).reduce(add, taxes());
   const itc = { import: credit(["import"]), reverse: credit(["rcm"]), other: credit(["domestic"]) };
@@ -138,8 +140,13 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
   const zero = exp.reduce((n, e) => n + e.taxable, 0);
   const cash = settle(out, itcTotal);
 
+  // Left out of an earlier nil return: declared here, with interest from that month's due date.
+  const missed = group([...domestic, ...exports].filter((d) => moved[d.month]), (d) => d.month)
+    .map((g) => ({ month: g[0].month, count: g.length, taxable: g.reduce((n, d) => n + d.taxable, 0), tax: g.reduce((n, d) => n + (d.igst || 0) + (d.cgst || 0) + (d.sgst || 0), 0) }));
+
   checks();
   return {
+    missed,
     months, issues,
     sales: { count: domestic.filter((d) => !d.refund).length, total: domestic.reduce((n, d) => n + d.total, 0), refunds: -domestic.filter((d) => d.refund).reduce((n, d) => n + d.total, 0) },
     gstr1: { b2cs, exports: exp, hsn, docs, eco },
@@ -154,6 +161,7 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
     if (!profile.gstin) say("e", "Your GSTIN isn't set.", "setup");
     if (!home) say("e", "Your own state isn't set, so CGST + SGST and IGST can't be told apart.", "setup");
     if (left.undecided) say("e", `${left.undecided} App Store sale(s) in India are left out: say in Setup who pays the GST on them, you or Apple.`, "setup");
+    for (const x of missed) say("w", `${monthName(x.month)} was filed as nil, but it had ${x.count} sale(s) with ₹${rupees(x.tax)} GST. They are included in this return, and the portal adds a little interest.`);
     if (left.early) say(left.earlyGst ? "e" : "w", `${left.early} sale line(s) are from before your GST registration (${profile.registeredFrom}) and are left out.${left.earlyGst ? ` ${left.earlyGst} of their invoices show GST, which you couldn't charge yet: correct or refund them.` : ""}`, "sales");
     if (left.unpriced) say("e", `${left.unpriced} sale(s) are left out because the store didn't report a price. Look them up in the store's own console.`, "sales");
     for (const r of noRate) say("e", `No exchange rate for ${r}: those amounts are left out.`, "ads");

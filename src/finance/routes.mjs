@@ -2,7 +2,7 @@
 // host, the login and the X-Studio header. Nothing here is registered in MCP or handed to an AI.
 import { zip, csv } from "./files.mjs";
 import { disconnectAds, googleStatus, saveClient } from "./googleAds.mjs";
-import { filingOf, guide, onceList, periodOf, schedule } from "./filing.mjs";
+import { filingOf, guide, nextPeriod, onceList, periodOf, schedule } from "./filing.mjs";
 import { dueDates, EXPENSE_KINDS, inIndia, sheets, workingPapers } from "./gst.mjs";
 import { addMonths, dayOf, financialYear, isMonth, monthOf, monthRange, rupees, STATES, stateName } from "./money.mjs";
 import { importEarnings } from "./playEarnings.mjs";
@@ -18,12 +18,17 @@ export const yearMonths = (month) => {
   return Array.from({ length: 12 }, (_, i) => addMonths(first, i));
 };
 
+/** What nil returns left out: {month: the later month whose return takes it}. */
+const movedBy = (filings) => Object.assign({}, ...filings.map((f) => f.moved || {}));
 async function records(months) {
+  const moved = movedBy(await store.listFilings());
+  const early = Object.keys(moved).filter((m) => months.includes(moved[m]));
+  months = [...early, ...months].sort();
   const { from, to } = span(months);
   const [profile, sales, ads, expenses, receipts] = await Promise.all([
     store.readProfile(), store.listSales({ from: monthRange(months[0]).from, to: monthRange(months.at(-1)).to }), store.listAds({ from, to }), store.listEntries("expenses", { from, to }), store.listEntries("receipts", { from, to }),
   ]);
-  return { profile, sales, ads, expenses, receipts, names: store.appNames() };
+  return { profile, sales, ads, expenses, receipts, moved, names: store.appNames() };
 }
 const work = (r, months) => workingPapers({ ...r, months, rates: r.profile.rates, adFinals: r.profile.adFinals });
 
@@ -65,7 +70,7 @@ export async function filing({ steps = true } = {}) {
   const returns = schedule({ profile, today, papersFor, filings }).map((x) => {
     const papers = papersFor(x.months);
     const f = filings.get(`${x.period}:${x.form}`);
-    return { ...x, changed: !!f && f.figures !== figuresOf(x.form, papers), fix: papers.issues.filter((i) => i.level === "e"), ...(steps && x.open && !x.filedOn ? { steps: guide(x, papers), lines: papers.lines } : {}) };
+    return { ...x, changed: !!f && f.figures !== figuresOf(x.form, papers), fix: papers.issues.filter((i) => i.level === "e"), ...(steps && !x.filedOn ? { steps: guide(x, papers), lines: papers.lines } : {}) };
   });
   // Money the Studio can't see would make a return look nil when it isn't.
   const google = await googleStatus();
@@ -73,11 +78,14 @@ export async function filing({ steps = true } = {}) {
   const unsure = [...(google.connected ? [] : ["AdSense and AdMob (not connected)"]), ...(await feeds()).filter((f) => !f.ready || !state.sources?.[f.app]?.okAt).map((f) => `${f.name}'s sales (not read yet)`)];
   return { today, registered: true, returns, once, unsure };
 }
-async function file({ period: key, form, filedOn, arn }) {
+async function file({ period: key, form, filedOn, arn, nil }) {
   if (!isMonth(key)) throw new Error("Choose a month.");
   const months = form === "PMT-06" ? [key] : await period(key);
-  const papers = work(await records(months), months);
-  await store.markFiled({ period: key, form, filedOn, arn, figures: figuresOf(form, papers) });
+  const r = await records(months);
+  // Filed as nil though there was something: it moves to the next return, and this one stays as filed.
+  const moved = nil && form !== "PMT-06" ? Object.fromEntries(months.map((m) => [m, nextPeriod(months, r.profile)])) : null;
+  const papers = work({ ...r, moved: { ...r.moved, ...moved } }, months);
+  await store.markFiled({ period: key, form, filedOn, arn, moved, figures: figuresOf(form, papers) });
 }
 
 /** Twelve months side by side: what came in, by where it came from, and the GST on it. */
@@ -86,7 +94,7 @@ export async function year(month) {
   const all = await records(months);
   const now = monthOf(new Date());
   const rows = months.filter((m) => m <= now).map((m) => {
-    const p = work(all, [m]);
+    const p = work({ ...all, moved: {} }, [m]); // money by the month it came in, whichever return has it
     const from = { web: 0, google: 0, apple: 0, adsense: 0, admob: 0 };
     for (const x of p.byChannel) from[x.from] += x.paise;
     const spent = all.expenses.filter((e) => e.date.startsWith(m)).reduce((n, e) => n + e.taxable + (e.kind === "domestic" ? e.igst + e.cgst + e.sgst : 0), 0);
