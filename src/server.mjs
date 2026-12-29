@@ -43,6 +43,9 @@ import { draftReply, nextReviewsSync, reviewsOverview, reviewsRunning, saveDraft
 import { appIds, hasApp } from "./registry.mjs";
 import { companyRoutes, studioRoutes } from "./serverStudio.mjs";
 import { currentAppId, perApp, runInApp } from "./tenant.mjs";
+import { adsAuthUrl, finishAds } from "./finance/googleAds.mjs";
+import { financeRoutes } from "./finance/routes.mjs";
+import { financeDue, financeRunning, syncFinance } from "./finance/sync.mjs";
 import { refreshSettings, saveSettings, settingsView } from "./settingsStore.mjs";
 import { ensureLocal, testStorage } from "./storage.mjs";
 import { challengeIdea, checkPost, community, talentExamIdea } from "./studio.mjs";
@@ -104,7 +107,7 @@ async function idleReport() {
   return {
     idleSeconds: Math.round((now - lastActivity) / 1000),
     uptimeSeconds: Math.round((now - startedAt) / 1000),
-    busy: all.flatMap((r) => r.busy.map((b) => `${r.id}:${b}`)),
+    busy: [...all.flatMap((r) => r.busy.map((b) => `${r.id}:${b}`)), ...(financeRunning() ? ["company:finance"] : [])],
     nextPostAt: first("nextPostAt"),
     nextSearchAt: first("nextSearchAt"),
     nextWakeAt: first("nextWakeAt"),
@@ -337,10 +340,34 @@ function newOauthState(platform, extra = {}) {
 
 async function handleOauth(req, res, url) {
   const [, , platform, step] = url.pathname.split("/");
+  if (platform === "google-ads") return financeOauth(res, url, step);
   // The app comes from the page (start) or from our own state (callback), never from the platform.
   const app = step === "callback" ? oauthStates.get(url.searchParams.get("state") || "")?.app : url.searchParams.get("app");
   if (!app || !hasApp(app)) return redirect(res, `/?msg=${encodeURIComponent("This sign-in link expired. Open the app's Settings and click Connect again.")}`);
   return runInApp(app, () => oauthStep(req, res, url, platform, step));
+}
+
+// 💰 Finance reads AdSense and AdMob with the owner's own Google sign-in: the company's, not an app's.
+async function financeOauth(res, url, step) {
+  const back = (msg) => redirect(res, `/?tab=finance&msg=${encodeURIComponent(msg)}`);
+  try {
+    if (step === "start") {
+      const { verifier, challenge } = pkce();
+      const state = randomState();
+      oauthStates.set(state, { platform: "google-ads", verifier, exp: Date.now() + 10 * 60 * 1000 });
+      return redirect(res, await adsAuthUrl({ state, challenge }));
+    }
+    const key = url.searchParams.get("state") || "";
+    const st = oauthStates.get(key);
+    oauthStates.delete(key);
+    if (!st || st.platform !== "google-ads" || st.exp < Date.now()) throw new Error("this sign-in link expired. Click Connect again.");
+    if (url.searchParams.get("error")) throw new Error(url.searchParams.get("error"));
+    await finishAds({ code: url.searchParams.get("code"), verifier: st.verifier });
+    syncFinance().catch(() => {});
+    return back("AdSense and AdMob connected. Reading your earnings…");
+  } catch (err) {
+    return back(`Google: ${err.message}`);
+  }
 }
 
 async function oauthStep(req, res, url, platform, step) {
@@ -767,6 +794,7 @@ export async function startServer({ port = bootstrap.port, log = console.log } =
         if (req.method !== "GET" && req.headers["x-studio"] !== "1") return send(res, 403, { error: "missing X-Studio header" });
         // The company's own pages (the apps, the overview) belong to no app.
         if (await companyRoutes({ req, res, url, method: req.method, send, body, rawBody })) return;
+        if (await financeRoutes({ req, res, url, method: req.method, send, body, rawBody })) return;
         // Everything else is one app's, named by the page on every request. No default: a request
         // without it must fail rather than act on another app's posts or accounts.
         const id = String(req.headers["x-studio-app"] || url.searchParams.get("app") || "");
@@ -814,6 +842,8 @@ export async function startServer({ port = bootstrap.port, log = console.log } =
         await appTick((l) => log(`[${brand.name}] ${l}`));
       }).catch((e) => log(`scheduler (${id}): ${e.message}`));
     }
+    // Finance once a day, only while the Studio is on anyway: it never sets a wake-up.
+    if (await financeDue()) syncFinance({ log: (l) => log(`💰 ${l}`) }).catch((e) => log(`💰 ${e.message}`));
   };
   const appTick = async (log) => {
     await refreshSettings();

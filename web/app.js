@@ -2,6 +2,7 @@
 // reviews and settings of the app chosen on top. The new tabs are in studio.js. Plain JS, no build step.
 import { $, api, app, esc, has, ICON, lib, localStorageGet, localStorageSet, net, page, pageFor, PLATFORMS, sendFile, toast } from "./core.js";
 import { renderApps, renderPhone, renderPosters, renderSeo, renderStore, renderUgc } from "./studio.js";
+import { renderFinance } from "./finance.js";
 
 $("#logout").onclick = async () => {
   await fetch("/api/logout", { method: "POST" });
@@ -10,7 +11,7 @@ $("#logout").onclick = async () => {
 
 // ── Tabs ──────────────────────────────────────────────────────────────────
 let tab = localStorageGet("studio:tab") || "calendar";
-const VIEWS = { apps: renderApps, calendar: renderWeek, queue: renderQueue, content: renderContent, challenges: renderChallenges, plan: renderPlan, posters: renderPosters, ugc: renderUgc, phone: renderPhone, library: renderLibrary, photos: renderPeople, store: renderStore, seo: renderSeo, search: renderSearch, results: renderResults, comments: renderComments, reviews: renderReviews, connections: renderConnections, settings: renderSettings };
+const VIEWS = { apps: renderApps, finance: renderFinance, calendar: renderWeek, queue: renderQueue, content: renderContent, challenges: renderChallenges, plan: renderPlan, posters: renderPosters, ugc: renderUgc, phone: renderPhone, library: renderLibrary, photos: renderPeople, store: renderStore, seo: renderSeo, search: renderSearch, results: renderResults, comments: renderComments, reviews: renderReviews, connections: renderConnections, settings: renderSettings };
 const tabButton = (name) => $(`#tabs button[data-tab="${name}"]`);
 function showTab(name) {
   // A tab the app doesn't have (or no app chosen yet) falls back to one it does.
@@ -2534,7 +2535,7 @@ async function chooseApp(q) {
     document.title = `${mine.name} · Dhil Tech Studio`;
   }
   document.querySelectorAll("[data-feature]").forEach((el) => (el.hidden = !has(el.dataset.feature)));
-  document.querySelectorAll("#tabs button:not([data-tab=apps])").forEach((b) => (b.hidden ||= !mine));
+  document.querySelectorAll("#tabs button:not([data-tab=apps]):not([data-tab=finance])").forEach((b) => (b.hidden ||= !mine));
   document.querySelectorAll("#tabs .group").forEach((g) => (g.hidden = ![...g.querySelectorAll("button")].some((b) => !b.hidden)));
   document.querySelectorAll("[data-app-name]").forEach((el) => (el.textContent = app.name));
   document.querySelectorAll("[data-app-site]").forEach((el) => (el.textContent = app.site || "the website"));

@@ -111,10 +111,12 @@
     "content",
     "family"
   ],
+  "finance": { "sac": "999293", "rate": 18, "what": "Online learning credits" },
   "settings": {
     "site.catalog": "https://skillstar.in/api/v1/public/exam-catalog",
     "capture.base": "https://qa.skillstar.in",
     "skillstar.api": "https://skillstar.in/api/v1",
+    "sales.url": "https://skillstar.in/api/v1/studio/finance/sales",
     "search.indexNowKey": "7790558b8dffac89bca444af0d3d04d9",
     "search.property": "sc-domain:skillstar.in"
   },

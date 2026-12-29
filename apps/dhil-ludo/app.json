@@ -104,7 +104,8 @@
     "heritage"
   ],
   "settings": {
-    "search.property": "sc-domain:ludo.dhiltech.com"
+    "search.property": "sc-domain:ludo.dhiltech.com",
+    "sales.url": "https://ludo-api.dhiltech.com/api/v1/studio/finance/sales"
   },
   "plan": {
     "goal": "More families playing together, and more people finding the game in the stores. Every post is useful or fun on its own: a rule, a tip, a memory, a real screen.",

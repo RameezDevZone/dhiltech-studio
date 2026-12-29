@@ -48,6 +48,7 @@ reached from a container on Windows or Mac, so run it as above for Phone studio.
 | 🛠️ SEO tools | Page audit, target searches, structured data, `llms.txt`, titles and descriptions, article briefs |
 | 🔎 Search | Daily check of the website in search engines and AI answers, IndexNow, Bing ([more](docs/search.md)) |
 | 📈 Results · 💬 Comments · ⭐ Reviews | What worked; replies drafted by AI, sent only when you click |
+| 💰 Finance | Sales from every app, AdSense and AdMob, bills, payouts, and the figures for GST returns, with a zip for your accountant ([more](docs/finance.md)) |
 | 📰 Content · 🏆 Challenges · 👧 Family photos | SkillStar only ([more](apps/skillstar/docs/skillstar.md)) |
 
 Posting: Instagram, Facebook, YouTube and LinkedIn by API; WhatsApp to your own phones; X by hand (the Studio

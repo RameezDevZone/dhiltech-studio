@@ -280,3 +280,9 @@ pre.code { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg)
 .plan-goal { overflow-wrap: anywhere; } .plan-sec { min-width: 0; } #dayAdd input { min-width: 0; }
 .plan-list { grid-template-columns: minmax(0, 1fr); } .plan-list li, .hint, .conn p { overflow-wrap: anywhere; }
 .conn, .panel, .duo > *, .phone-duo > * { min-width: 0; } select { max-width: 100%; }
+
+/* Finance */
+#fPart input { max-width: 100%; }
+.fin-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 14px; align-items: end; }
+#fPart form.inline label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+#fPart .tbl-wrap + form.inline { margin-top: 12px; }
