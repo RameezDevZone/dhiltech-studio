@@ -143,6 +143,8 @@ export function workingPapers({ months, profile, sales = [], ads = [], adFinals 
     months, issues,
     sales: { count: domestic.filter((d) => !d.refund).length, total: domestic.reduce((n, d) => n + d.total, 0), refunds: -domestic.filter((d) => d.refund).reduce((n, d) => n + d.total, 0) },
     gstr1: { b2cs, exports: exp, hsn, docs, eco },
+    // The sales behind those tables, to check them one by one.
+    lines: domestic.map((d) => ({ at: d.sale.at, app: names[d.app] || d.app, via: d.channel, ref: d.sale.invoiceNo || d.sale.reference, item: d.sale.item, refund: d.refund, place: d.sale.state ? stateName(d.place) : "", total: d.total, taxable: d.taxable, igst: d.igst, cgst: d.cgst, sgst: d.sgst })),
     gstr3b: { taxable: out, zeroRated: zero, reverse, itc, itcTotal, tcs, output: taxOf(out), cash: { ...cash, reverse: taxOf(reverse), total: cash.igst + cash.cgst + cash.sgst + taxOf(reverse) }, creditLeft: cash.left },
     leftOut: { ...left, noRate: noRate.size },
     byChannel: group(income, (x) => x.from).map((g) => ({ from: g[0].from, paise: g.reduce((n, x) => n + x.paise, 0) })),

@@ -65,7 +65,7 @@ export async function filing({ steps = true } = {}) {
   const returns = schedule({ profile, today, papersFor, filings }).map((x) => {
     const papers = papersFor(x.months);
     const f = filings.get(`${x.period}:${x.form}`);
-    return { ...x, changed: !!f && f.figures !== figuresOf(x.form, papers), fix: papers.issues.filter((i) => i.level === "e"), ...(steps && x.open && !x.filedOn ? { steps: guide(x, papers) } : {}) };
+    return { ...x, changed: !!f && f.figures !== figuresOf(x.form, papers), fix: papers.issues.filter((i) => i.level === "e"), ...(steps && x.open && !x.filedOn ? { steps: guide(x, papers), lines: papers.lines } : {}) };
   });
   // Money the Studio can't see would make a return look nil when it isn't.
   const google = await googleStatus();

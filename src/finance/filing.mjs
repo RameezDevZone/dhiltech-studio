@@ -92,13 +92,13 @@ function gstr1(nil, p) {
       const t = rows.get(k) || rows.set(k, { pos: x.pos, rate: x.rate, taxable: 0, igst: 0, cgst: 0, sgst: 0 }).get(k);
       for (const f of ["taxable", "igst", "cgst", "sgst"]) t[f] += x[f];
     }
-    out.push(step("Tile “7 - B2C (Others)”", "ADD DETAILS. For each state: choose the place of supply, type the taxable value next to its rate, check the tax the portal works out, then SAVE. BACK when done.", [...rows.values()].map((x) => ({ row: `${x.pos}, ${x.rate}%`, values: four(x) }))));
+    out.push(step("Tile “7 - B2C (Others)”", "ADD DETAILS. For each state: choose the place of supply, type the taxable value next to its rate, check the tax the portal works out, then SAVE. It keeps central and state tax equal, so a paisa or two of difference is fine: keep the portal's figure, here and in the next tiles. BACK when done.", [...rows.values()].map((x) => ({ row: `${x.pos}, ${x.rate}%`, values: four(x) }))));
   }
   if (exports.length) out.push(step("Tile “6A - Export Invoices”", "ADD DETAILS once for each line. Choose GST Payment “Without payment of tax” (that's what your LUT allows). Shipping bill boxes stay empty for services. An export needs your own invoice.", exports.map((x) => ({ row: { adsense: "AdSense", admob: "AdMob", google: "Google Play, buyers abroad", apple: "App Store, buyers abroad", web: "Website, buyers abroad" }[x.from] + `, ${monthName(x.month)}`, values: [["Invoice No.", x.invoiceNo || "your export invoice number"], money("Total Invoice Value", x.taxable), money("Taxable value", x.taxable)] }))));
   if (hsn.length) out.push(step("Tile “12 - HSN-wise summary of outward supplies”", `Tab B2C. One record for each code; the unit for services is “NA”.${exports.length ? " Exports belong in this table too. Sources disagree on which tab, so if the portal asks for them, add them under B2C with rate 0." : ""}`, hsn.map((x) => ({ row: `${x.sac || "code not set"} ${x.what}, ${x.rate}%`, values: four(x) }))));
   if (docs.length) out.push(step("Tile “13 - Documents Issued”", "Under “Invoices for outward supply”, ADD DOCUMENT for each series, then SAVE.", docs.map((x) => ({ row: "", values: [["From", x.from], ["To", x.to], ["Total number", String(x.total)], ["Cancelled", String(x.missing)]] }))));
   if (eco.length) out.push(step("Tile “14 - Supplies made through ECO”", "First tab, “u/s 52 (TCS)”. ADD RECORD for each store. These sales are in tile 7 already; this doesn't add tax.", eco.map((x) => ({ row: x.via === "google" ? "Google Play" : "App Store", values: [["GSTIN of e-commerce operator", x.gstin || "not set, see Setup"], money("Net value of supplies", x.taxable), ...four(x).slice(1)] }))));
-  out.push(step("Check the summary", "GENERATE SUMMARY, wait a minute, then PROCEED TO FILE. The total tax must match these figures.", [{ row: "Total", values: [...four(p.gstr3b.taxable), ...(exports.length ? [money("Exports", p.gstr3b.zeroRated)] : [])] }]));
+  out.push(step("Check the summary", "GENERATE SUMMARY, wait a minute, then PROCEED TO FILE. The totals should match these figures, give or take a few paise.", [{ row: "Total", values: [...four(p.gstr3b.taxable), ...(exports.length ? [money("Exports", p.gstr3b.zeroRated)] : [])] }]));
   return [...out, sign("GSTR-1")];
 }
 
@@ -113,7 +113,7 @@ function gstr3b(nil, p) {
   const c = (x) => four(x).slice(1);
   const out = [
     step("Answer the questions", "Answer No to the nil question, and Yes only for the parts listed below. NEXT."),
-    step("Tile 3.1, sales and reverse charge", "Lines (a) and (b) are filled from your GSTR-1. If they differ, stop: correct them with form GSTR-1A first, because they can't be changed here. Type line (d) yourself. CONFIRM.", [
+    step("Tile 3.1, sales and reverse charge", "Lines (a) and (b) are filled from your GSTR-1. If they differ by more than a few paise, stop: correct them with form GSTR-1A first, because they can't be changed here. Type line (d) yourself. CONFIRM.", [
       { row: "(a) Taxable supplies", values: four(b.taxable) }, { row: "(b) Zero rated", values: [money("Taxable value", b.zeroRated), money("Integrated tax", 0)] }, ...(b.reverse.taxable ? [{ row: "(d) Reverse charge", values: four(b.reverse) }] : [])]),
   ];
   if (away.length) {
@@ -123,7 +123,7 @@ function gstr3b(nil, p) {
   }
   if (credit) out.push(step("Tile 4, credit for GST you paid", "Compare with what the portal took from your suppliers. Claim only bills that are in its GSTR-2B statement. CONFIRM.", [["4A(2) Import of services", b.itc.import], ["4A(3) Reverse charge", b.itc.reverse], ["4A(5) All other credit", b.itc.other]].filter(([, x]) => x.igst || x.cgst || x.sgst).map(([row, x]) => ({ row, values: c(x) }))));
   out.push(step("Tile 5.1, interest and late fee", "The portal fills this in. If you're late with tax to pay, tick the declaration and click RE-COMPUTE INTEREST. CONFIRM."));
-  out.push(step("Pay", `SAVE GSTR3B, then PROCEED TO PAYMENT. If your cash ledger is short, click CREATE CHALLAN and pay by UPI, card or net banking, come back, then MAKE PAYMENT / POST CREDIT TO LEDGER. Older credit${b.tcs ? " and the TCS the stores took" : ""} can lower this.`, [
+  out.push(step("Pay", `SAVE GSTR3B, then PROCEED TO PAYMENT. If your cash ledger is short, click CREATE CHALLAN and pay by UPI, card or net banking, come back, then MAKE PAYMENT / POST CREDIT TO LEDGER. The portal rounds tax to whole rupees. Older credit${b.tcs ? " and the TCS the stores took" : ""} can lower this.`, [
     { row: "About what you pay", values: [money("Integrated tax", b.cash.igst), money("Central tax", b.cash.cgst), money("State/UT tax", b.cash.sgst), ...(b.cash.reverse ? [money("Reverse charge, in cash", b.cash.reverse)] : [])] }]));
   return [...out, sign("GSTR-3B")];
 }

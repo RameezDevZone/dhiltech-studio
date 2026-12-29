@@ -180,6 +180,8 @@ describe("finance: filing", () => {
     assert.deepEqual(tile(one, /6A/).boxes[0].values, [["Invoice No.", "EXP/1"], ["Total Invoice Value", "8500.00"], ["Taxable value", "8500.00"]]);
     assert.deepEqual(tile(one, /“13/).boxes[0].values.map((v) => v[1]), ["SKS/1", "SKS/1", "1", "0"]);
     assert.equal(tile(one, /“14/).boxes.length, 1); // Apple reports its own sales
+    const lines = make(data)(["2026-12"]).lines;
+    assert.deepEqual([lines.length, lines.reduce((n, l) => n + l.taxable, 0), lines[0].ref], [3, 76272, "SKS/1"]);
     const three = steps("GSTR-3B", data);
     assert.deepEqual(tile(three, /3\.1/).boxes.map((b) => b.values[0][1]), ["762.72", "8500.00", "100.00"]);
     assert.deepEqual(tile(three, /3\.2/).boxes.map((b) => [b.row, b.values[1][1]]), [["29-Karnataka", "45.76"]]);
