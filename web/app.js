@@ -1994,7 +1994,69 @@ function reviewCard(r) {
   </div>`;
 }
 
+// Families' own words from the app, without names (src/feedback.mjs). Read live from SkillStar.
+let feedbackFilter = localStorageGet("studio:feedbackFilter") || "new";
+const FEEDBACK_KIND = { suggestion: "💡 Idea", problem: "🛠️ Problem", praise: "💛 Likes", survey: "📋 Survey" };
+
+function feedbackCard(f) {
+  const words = f.kind === "survey"
+    ? [f.liked && `<p class="review-t"><b>Likes:</b> ${esc(f.liked)}</p>`, f.improve && `<p class="review-t"><b>Improve:</b> ${esc(f.improve)}</p>`].filter(Boolean).join("")
+    : `<p class="review-t">${esc(f.message)}</p>`;
+  const from = [{ android: "Android app", ios: "iPhone app", web: "Website" }[f.platform], f.appVersion && `v${f.appVersion}`].filter(Boolean).join(" · ");
+  return `<div class="review" data-feedback="${esc(f.id)}">
+    <div class="review-h"><b>${FEEDBACK_KIND[f.kind] || esc(f.kind)}</b>${f.score != null ? `<span class="tag">${f.score}/10</span>` : ""}
+      <span class="hint">${esc(when(f.at))}${from ? ` · ${esc(from)}` : ""}</span><span class="grow"></span>
+      <button class="ghost sm">${f.done ? "↩ Not done" : "✓ Done"}</button></div>
+    ${words}
+  </div>`;
+}
+
+async function renderFeedback() {
+  if (!has("content")) return;
+  const box = $("#feedbackBody");
+  let o;
+  try {
+    o = await api(`/feedback?filter=${encodeURIComponent(feedbackFilter)}`);
+  } catch (err) {
+    box.innerHTML = `<div class="checks"><div class="e">${esc(err.message)}</div></div>`;
+    return;
+  }
+  if (!o.connected) {
+    box.innerHTML = `<div class="checks"><div class="w">${esc(o.help)}</div></div>`;
+    return;
+  }
+  const s = o.survey;
+  const options = { new: "Not done yet", suggestion: "Ideas", problem: "Problems", praise: "What they like", survey: "Survey answers", done: "Done", all: "All" };
+  box.innerHTML = `
+    <div class="stats">
+      <div class="stat"><span>Not done yet</span><b class="${o.counts.new ? "warn-t" : "ok-t"}">${num(o.counts.new)}</b></div>
+      <div class="stat"><span>Would recommend us</span><b>${s.nps ?? "–"}</b><span class="hint" style="text-transform:none">from -100 to 100 · ${num(s.responses)} survey answers</span></div>
+    </div>
+    <div class="bar"><span class="grow"></span><select id="feedbackFilter" aria-label="Show">${Object.entries(options).map(([k, l]) => `<option value="${k}">${l} (${num(o.counts[k])})</option>`).join("")}</select></div>
+    ${o.items.length ? o.items.map(feedbackCard).join("") : `<p class="hint">${o.counts.all ? "None here." : "Nothing yet. Families see this page from the next app version."}</p>`}`;
+  $("#feedbackFilter").value = feedbackFilter;
+  $("#feedbackFilter").onchange = (e) => {
+    feedbackFilter = e.target.value;
+    localStorageSet("studio:feedbackFilter", feedbackFilter);
+    renderFeedback();
+  };
+  box.querySelectorAll("[data-feedback]").forEach((card) => {
+    const f = o.items.find((i) => i.id === card.dataset.feedback);
+    card.querySelector("button").onclick = async (e) => {
+      e.target.disabled = true;
+      try {
+        await api(`/feedback/${encodeURIComponent(f.id)}/done`, { method: "POST", body: { done: !f.done } });
+        await renderFeedback();
+      } catch (err) {
+        e.target.disabled = false;
+        toast(err.message, 8000);
+      }
+    };
+  });
+}
+
 async function renderReviews() {
+  renderFeedback();
   const o = await api(`/reviews?filter=${encodeURIComponent(reviewsFilter)}`);
   $("#reviewsSync").disabled = o.running || !o.configured;
   $("#reviewsSync").textContent = o.running ? "⏳ Collecting…" : "⭐ Collect now";

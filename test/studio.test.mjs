@@ -1163,6 +1163,41 @@ describe("search check", () => {
   });
 });
 
+describe("feedback from families", () => {
+  const item = (id, kind, more = {}) => ({ id, kind, message: "", score: null, liked: "", improve: "", platform: "android", appVersion: "1.3.0 (31)", at: "2026-12-30T10:00:00Z", ...more });
+
+  it("lists what SkillStar sends, ticks one off and keeps nothing but the tick", async () => {
+    const { feedbackOverview, setFeedbackDone } = await import("../src/feedback.mjs");
+    const { col } = await import("../src/db.mjs");
+    assert.equal((await feedbackOverview()).connected, false);
+    const calls = [];
+    const restore = mockSkillStar({
+      "GET /studio/feedback": () => ({
+        survey: { responses: 3, nps: 33, promoters: 2, passives: 0, detractors: 1 },
+        items: [item("n1", "suggestion", { message: "More puzzles", userId: "u1" }), item("s1", "survey", { score: 9, liked: "Baba" })],
+      }),
+    }, calls);
+    try {
+      const all = await feedbackOverview({ filter: "all" });
+      assert.deepEqual(all.items.map((i) => [i.id, i.kind, i.done]), [["n1", "suggestion", false], ["s1", "survey", false]]);
+      assert.equal(all.survey.nps, 33);
+      assert.ok(!("userId" in all.items[0]), "only the fields we know are passed on");
+      await setFeedbackDone("n1", true);
+      await setFeedbackDone("n1", true);
+      const fresh = await feedbackOverview();
+      assert.deepEqual(fresh.items.map((i) => i.id), ["s1"]);
+      assert.deepEqual([fresh.counts.new, fresh.counts.done, fresh.counts.all], [1, 1, 2]);
+      const saved = await (await col("family_feedback_done")).find({}).toArray();
+      assert.deepEqual(saved.map((d) => Object.keys(d).sort()), [["_id", "at"]]);
+      await setFeedbackDone("n1", false);
+      assert.equal((await feedbackOverview()).counts.new, 2);
+      assert.ok(calls.every((c) => c.method === "GET"), "the Studio only reads feedback");
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe("google play reviews", () => {
   const PKG = "in.skillstar.app";
   const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PKG}/reviews`;

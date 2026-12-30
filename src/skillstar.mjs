@@ -94,6 +94,8 @@ export const skillstar = {
   deactivatePromotion: (id) => call("POST", `/promotions/${q(id)}/deactivate`),
   // What's live (aggregates only) for "What's on at SkillStar".
   live: () => call("GET", "/live"),
+  // What parents wrote in the app and in the survey, already without names (⭐ Reviews tab).
+  feedback: () => call("GET", "/feedback"),
   // What posts led to (aggregates only): app installs per post (utm_campaign) and new families per day.
   growth: (days = 28) => call("GET", `/growth?days=${Number(days) || 28}`),
 };

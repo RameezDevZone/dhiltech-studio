@@ -39,6 +39,7 @@ import { finishYouTube, youtubeAuthUrl, youtubeRedirectUri } from "./publish/you
 import { approvePost, cleanCaptionOverrides, deletePost, duePosts, getPost, listPosts, updatePost } from "./queue.mjs";
 import { inspectNow, nextScheduledRun, notifyNow, resubmitSitemaps, runSearchCheck, searchOverview, searchRunning, testSearch } from "./search.mjs";
 import { searchIdea } from "./searchGaps.mjs";
+import { feedbackOverview, setFeedbackDone } from "./feedback.mjs";
 import { draftReply, nextReviewsSync, reviewsOverview, reviewsRunning, saveDraft, sendReply, syncReviews, testPlay } from "./reviews.mjs";
 import { appIds, hasApp } from "./registry.mjs";
 import { companyRoutes, studioRoutes } from "./serverStudio.mjs";
@@ -645,6 +646,12 @@ async function api(req, res, url) {
     if (method === "GET" && !b) return send(res, 200, { partners: await listPartners(), collab: await collabHandles() });
     if (method === "POST" && !b) return send(res, 200, await savePartner(await body(req)));
     if (method === "DELETE" && b) return send(res, 200, await removePartner(b));
+  }
+
+  // ── What families write in the app (⭐ Reviews tab). ──
+  if (a === "feedback") {
+    if (method === "GET" && !b) return send(res, 200, await feedbackOverview({ filter: url.searchParams.get("filter") || "new" }));
+    if (method === "POST" && b && c === "done") return send(res, 200, await setFeedbackDone(decodeURIComponent(b), (await body(req)).done !== false));
   }
 
   // ── Google Play reviews (⭐ Reviews tab). Sending a reply is only ever this owner's click. ──

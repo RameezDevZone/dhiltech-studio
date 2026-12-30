@@ -47,7 +47,7 @@ reached from a container on Windows or Mac, so run it as above for Phone studio.
 | 🏪 Store (ASO) | Listing editor with a score, keywords and Play ranks, other apps in your category, store pictures at the right sizes, experiments, export for fastlane |
 | 🛠️ SEO tools | Page audit, target searches, structured data, `llms.txt`, titles and descriptions, article briefs |
 | 🔎 Search | Daily check of the website in search engines and AI answers, IndexNow, Bing ([more](docs/search.md)) |
-| 📈 Results · 💬 Comments · ⭐ Reviews | What worked; replies drafted by AI, sent only when you click |
+| 📈 Results · 💬 Comments · ⭐ Reviews | What worked; replies drafted by AI, sent only when you click; feedback families write in the app (SkillStar) |
 | 💰 Finance | Sales from every app, AdSense and AdMob, bills, payouts, and the figures for GST returns, with the steps to file them ([more](docs/finance.md)) |
 | 📰 Content · 🏆 Challenges · 👧 Family photos | SkillStar only ([more](apps/skillstar/docs/skillstar.md)) |
 
