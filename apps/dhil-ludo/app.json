@@ -185,6 +185,7 @@
       ],
       "heritage": [
         "Gyan Chaupar, the old board behind Snakes & Ladders",
+        "Chaturanga, the old Indian game behind Chess",
         "Pallankuzhi, the mancala of South India",
         "Navakankari, known as Nine Men's Morris",
         "Pachisi, the grandparent of Ludo"
@@ -291,6 +292,54 @@
       "id": "national",
       "label": "National day",
       "file": "art/national.webp"
+    },
+    {
+      "id": "board-ludo",
+      "label": "Ludo: the app's real board (use for posts about this game)",
+      "file": "art/board-ludo.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-snakes",
+      "label": "Snakes & Ladders: the app's real board (use for posts about this game)",
+      "file": "art/board-snakes.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-tictactoe",
+      "label": "Tic-Tac-Toe: the app's real board (use for posts about this game)",
+      "file": "art/board-tictactoe.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-dots",
+      "label": "Dots & Boxes: the app's real board (use for posts about this game)",
+      "file": "art/board-dots.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-chess",
+      "label": "Chess: the app's real board (use for posts about this game)",
+      "file": "art/board-chess.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-checkers",
+      "label": "Checkers: the app's real board (use for posts about this game)",
+      "file": "art/board-checkers.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-pallankuzhi",
+      "label": "Pallankuzhi: the app's real board (use for posts about this game)",
+      "file": "art/board-pallankuzhi.webp",
+      "focus": "50% 50%"
+    },
+    {
+      "id": "board-navakankari",
+      "label": "Navakankari (Nine Men's Morris): the app's real board (use for posts about this game)",
+      "file": "art/board-navakankari.webp",
+      "focus": "50% 50%"
     }
   ],
   "presets": [

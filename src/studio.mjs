@@ -369,6 +369,8 @@ export async function checkPost(id) {
   if (assets.some((a) => a.aiEdited)) warnings.push({ rule: "ai-edited", platform: "files", message: "A picture was edited by an image AI: check that every word, face and detail is still right." });
   if (assets.some((a) => a.aiBackground)) warnings.push({ rule: "ai-background", platform: "files", message: "An AI painted the background: look closely for stray letters, odd hands or anything that isn't true." });
   if (post.platforms.includes("instagram") && assets.filter((a) => a.role === "slide").length > 10) errors.push({ rule: "asset", platform: "instagram", message: "Instagram carousels take at most 10 slides." });
+  const slides = assets.filter((a) => a.role === "slide").map((a) => a.id);
+  if (new Set(slides).size < slides.length) errors.push({ rule: "same-slide", platform: "files", message: "The same picture is on more than one slide. Make this post again, or remove the repeated slide." });
   // Its page (blog, guide, challenge) must be published before it goes out: a warning here, the
   // publish step holds it (publish/index.mjs), so the owner can approve the week in advance.
   const gate = await postGate(post).catch(() => ({ ok: true }));
@@ -389,7 +391,7 @@ export function textsOf(data = {}) {
     else if (Array.isArray(v)) v.forEach(add);
     else if (typeof v === "object") ["en", "ml", "title", "text", "label"].forEach((k) => add(v[k]));
   };
-  ["headline", "kicker", "number", "pill", "facts", "sub", "eyebrow", "bullets", "quote", "body", "steps", "labels", "cta", "caption", "items", "question", "options", "answer", "explanation", "prize", "hook"].forEach((k) => add(data[k]));
+  ["headline", "kicker", "number", "pill", "facts", "sub", "eyebrow", "bullets", "quote", "body", "steps", "labels", "cta", "caption", "items", "question", "options", "answer", "explanation", "trapWhy", "chip", "prize", "hook"].forEach((k) => add(data[k]));
   // Reels: every word shown or spoken (hands steps and board lines carry text + say; voiced lines too).
   if (Array.isArray(data.scenes)) {
     data.scenes.forEach((s) => {

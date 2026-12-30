@@ -10,6 +10,8 @@ import { chromium } from "playwright";
 import { paths, settings } from "./config.mjs";
 
 let browserPromise = null;
+let openPages = 0; // pages being used right now, by any app
+let closeWhenFree = false;
 
 export async function getBrowser() {
   if (!browserPromise) {
@@ -26,11 +28,23 @@ export async function getBrowser() {
   return browserPromise;
 }
 
+/** Closes the shared browser, once nobody is using it: another app's reel may be halfway through. */
 export async function closeBrowser() {
   if (!browserPromise) return;
-  const b = await browserPromise.catch(() => null);
-  browserPromise = null;
+  if (openPages > 0) {
+    closeWhenFree = true;
+    return;
+  }
+  closeWhenFree = false;
+  const closing = browserPromise;
+  browserPromise = null; // first, so a page opened from here on gets a new browser
+  const b = await closing.catch(() => null);
   await b?.close().catch(() => {});
+}
+
+async function releasePage() {
+  openPages -= 1;
+  if (openPages === 0 && closeWhenFree) await closeBrowser();
 }
 
 // Shrinks every [data-fit] element's font until its text fits its box. Runs in the page.
@@ -52,12 +66,31 @@ window.__fitText = () => {
 };
 `;
 
-export async function openPage(html, { width, height }) {
-  const browser = await getBrowser();
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+export async function openPage(html, size) {
+  openPages += 1;
+  let context = null;
+  const file = path.join(paths.tmp, `${randomUUID()}.html`);
+  let done = false;
+  const cleanup = async () => {
+    if (done) return;
+    done = true;
+    await context?.close().catch(() => {});
+    rmSync(file, { force: true });
+    await releasePage();
+  };
+  try {
+    const browser = await getBrowser();
+    context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
+    return { page: await loadPage(context, html, file), cleanup };
+  } catch (err) {
+    await cleanup();
+    throw err;
+  }
+}
+
+async function loadPage(context, html, file) {
   const page = await context.newPage();
   mkdirSync(paths.tmp, { recursive: true });
-  const file = path.join(paths.tmp, `${randomUUID()}.html`);
   writeFileSync(file, html);
   await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
   await page.evaluate(async () => {
@@ -74,11 +107,7 @@ export async function openPage(html, { width, height }) {
     );
   });
   await page.evaluate(() => window.__fitText && window.__fitText());
-  const cleanup = async () => {
-    await context.close().catch(() => {});
-    rmSync(file, { force: true });
-  };
-  return { page, cleanup };
+  return page;
 }
 
 // Renders HTML to an exact-pixel PNG (and optionally a JPEG twin: Instagram only takes JPEG).

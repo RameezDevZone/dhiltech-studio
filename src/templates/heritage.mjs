@@ -43,7 +43,7 @@ export function heritage(data, format) {
     : { x: 96, y: picture ? picture.y + picture.h + 34 : own ? top + Math.round((bottom - top) * 0.3) : top + 20, w: W - 192, h: 0 };
   if (wide) words.w = W - words.x - Math.round(72 * s);
   else words.h = bottom - mark - 36 - words.y;
-  const position = data.art === "palace" ? "50% 40%" : wide || format === "story" ? "18% 50%" : "50% 50%";
+  const position = brand.art.find((a) => a.id === data.art)?.focus || (data.art === "palace" ? "50% 40%" : wide || format === "story" ? "18% 50%" : "50% 50%");
 
   const parts = [];
   if (data.kicker) parts.push(`<div class="kick${String(typeof data.kicker === "object" ? data.kicker.en || "" : data.kicker).length > 22 ? " long" : ""}"><i></i><span>${t(data.kicker)}</span><i></i></div>`);
@@ -73,7 +73,7 @@ export function heritage(data, format) {
 .pill { font-family:var(--headf); font-size:1.02em; background:${GOLD}; color:#3A2617; border-radius:999px; padding:.5em 1.5em .56em; box-shadow:0 0 0 3px #A8741F, 0 8px 18px rgba(0,0,0,.3); }`;
 
   const inner = parts.join("");
-  const zone = fitZone(words, Math.round((format === "story" ? 60 : format === "portrait" ? 50 : wide ? 40 * s : 40)), `<div class="words" style="display:flex;flex-direction:column;margin:auto 0;width:100%">${inner}</div>`, { min: 16 });
+  const zone = fitZone(words, Math.round((format === "story" ? 60 : format === "portrait" ? 50 : wide ? 40 * s : 40)), `<div class="words" style="display:flex;flex-direction:column;margin:auto 0;width:100%;box-sizing:border-box;padding:.12em .14em .3em">${inner}</div>`, { min: 16 });
   const body = `<style>:root{--headf:${brand.fonts.head};--bodyf:${brand.fonts.body}}${css}</style>
 ${own ? `<img src="${esc(own)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.2) 25%,rgba(10,8,20,.86) 58%,rgba(10,8,20,.94) 100%)"></div>` : lattice(mood.accent)}
 ${picture ? `<div style="position:absolute;left:${picture.x}px;top:${picture.y}px;width:${picture.w}px;height:${picture.h}px;border-radius:${34 * s}px;background:url('${esc(art)}') ${position}/cover;box-shadow:0 0 0 ${9 * s}px #E3A52C, 0 14px 34px rgba(0,0,0,.42)"><div style="position:absolute;inset:${12 * s}px;border-radius:${24 * s}px;border:2px solid rgba(255,228,150,.75)"></div></div>` : ""}

@@ -19,7 +19,7 @@ import { checkCopy } from "./rules.mjs";
 import { checkPost, textsOf } from "./studio.mjs";
 import { ensureLocal } from "./storage.mjs";
 import { postersFor } from "./templates/posters.mjs";
-import { renderVideo } from "./video.mjs";
+import { renderVideo, videoFormat } from "./video.mjs";
 import { makerSystem } from "./appPrompts.mjs";
 import { has } from "./brand.mjs";
 
@@ -111,7 +111,7 @@ async function renderReply(post, reply, version, log) {
   const name = `${(post.date || "").slice(0, 10)}-${slugify(post.title)}-v${version}`;
   const lang = post.lang || "en";
   if (post.kind === "video") {
-    const storyboard = { format: "9:16", ...reply.storyboard, lang };
+    const storyboard = { ...reply.storyboard, format: videoFormat(reply.storyboard?.format), lang };
     log("  rendering the reel (a minute or two)…");
     const r = await renderVideo({ storyboard, name });
     const pollAssets = await renderPoll(post, reply, name, log);

@@ -25,6 +25,12 @@
 
 const enc = encodeURIComponent;
 
+// The topics themselves, not the card above them: the first Learn-with-Baba button, a third down the screen.
+const showTopics = async ({ page, pause }) => {
+  await page.getByRole("button", { name: /Baba/ }).first().evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight / 3)).catch(() => {});
+  await pause(600);
+};
+
 export const devices = {
   // 2x/3x pixel density keeps text sharp when an editor zooms into a shot.
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
@@ -167,6 +173,7 @@ export const scenes = [
       const family = await data.firstFamily(learner);
       return family ? { [`examFamily:${family}:tab`]: "syllabus" } : {};
     },
+    steps: showTopics,
     title: "Syllabus checklist with Learn-with-Baba buttons",
     caption: "Tick off the syllabus, topic by topic",
   },

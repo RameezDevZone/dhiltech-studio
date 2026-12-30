@@ -434,7 +434,8 @@ describe("rendering", () => {
   });
 
   t("puts our own music under a reel unless it asks for none", async () => {
-    const { renderVideo } = await import("../src/video.mjs");
+    const { renderVideo, videoFormat } = await import("../src/video.mjs");
+    assert.deepEqual([undefined, "9:16", "9x16", "Reel", "1 x 1", "16/9", "4:5"].map(videoFormat), ["9:16", "9:16", "9:16", "9:16", "1:1", "16:9", "4:5"]);
     const { closeBrowser } = await import("../src/render.mjs");
     const loudest = (id) => {
       const r = spawnSync("ffmpeg", ["-hide_banner", "-i", path.join(lib, id), "-af", "volumedetect", "-vn", "-f", "null", "-"], { encoding: "utf8" });
@@ -446,6 +447,42 @@ describe("rendering", () => {
     await closeBrowser();
     assert.ok(loudest(withMusic.id) > -20, "default reel should have music");
     assert.ok(loudest(silent.id) < -80, "music: none should stay silent");
+  });
+
+  t("long names stay apart, and a repeated slide can't be approved", async () => {
+    const { slugify } = await import("../src/poster.mjs");
+    const names = [1, 2, 3].map((n) => slugify(`2027-01-17-practice-sheet-class-4-reasoning-v1-${n}`));
+    assert.equal(new Set(names).size, 3);
+    assert.ok(names.every((n) => n.length <= 40), names.join(" "));
+    assert.equal(slugify("Demo reel: the trophy room"), "demo-reel-the-trophy-room");
+    const { createPost, getPost } = await import("../src/queue.mjs");
+    const { checkPost } = await import("../src/studio.mjs");
+    const slide = { id: "renders/x/puzzle-portrait-en.png", format: "portrait", lang: "en", role: "slide" };
+    const post = await createPost({ title: "Practice sheet", date: "2027-01-17T10:30:00+05:30", platforms: ["facebook"], kind: "carousel", lang: "en", captions: { default: { en: "Three puzzles for the weekend." } }, assets: [slide, slide] });
+    const checks = await checkPost(post.id);
+    assert.ok(checks.errors.some((e) => e.rule === "same-slide"), JSON.stringify(checks));
+    assert.equal((await getPost(post.id)).checks.ok, false);
+  });
+
+  t("finishes a reel when another app's job closes the browser halfway (live crash 2026-12-29)", async () => {
+    const { renderVideo, probe } = await import("../src/video.mjs");
+    const { closeBrowser, getBrowser } = await import("../src/render.mjs");
+    const scenes = [{ type: "title", headline: "Still here", duration: 1.5 }, { type: "endcard", headline: "Bye", duration: 1.5 }];
+    const browser = await getBrowser();
+    let closed = 0;
+    const onProgress = () => { closed += 1; void closeBrowser(); };
+    const r = await renderVideo({ name: "two-apps", storyboard: { music: "none", fps: 10, scenes }, onProgress });
+    assert.ok(closed > 0, "the other job closed the browser during the render");
+    assert.ok(Math.abs(probe(path.join(lib, r.id)).duration - 3) < 0.3, "the reel is whole");
+    assert.equal(browser.isConnected(), false, "and the browser closed once the reel was done");
+  });
+
+  t("a render whose pictures stop fails by itself, never the whole server", async () => {
+    const { ffmpeg } = await import("../src/video.mjs");
+    const out = path.join(lib, "cut-short.mp4");
+    const args = ["-f", "image2pipe", "-framerate", "10", "-c:v", "mjpeg", "-i", "-", out];
+    await assert.rejects(ffmpeg(args, { input: async () => { throw new Error("page closed"); } }), /page closed/);
+    await assert.rejects(ffmpeg(["-i", path.join(lib, "nothing-here.mp4"), out], { input: async (stdin) => { stdin.write(Buffer.alloc(5e6)); } }), /ffmpeg failed/);
   });
 
   t("voices a smart-trick reel line by line: hands steps timed to their lines (owner's request 2026-11-23)", async () => {
@@ -603,6 +640,8 @@ describe("✨ make this week's posts", () => {
     assert.equal(carousel.status, "draft");
     assert.equal(carousel.checks.ok, true, JSON.stringify(carousel.checks.errors));
     assert.deepEqual(carousel.assets.map((a) => a.role), ["slide", "story", "slide", "poll"], "Monday's carousel + its story poll picture");
+    const slides = carousel.assets.filter((a) => a.role === "slide").map((a) => a.id);
+    assert.equal(new Set(slides).size, slides.length, "each slide has its own picture (live bug: a long title cut the slide number off the file name)");
     assert.deepEqual(carousel.poll, { question: "What is 7 + 5?", options: ["11", "12"] });
     assert.equal(carousel.action, "answer");
     assert.equal(carousel.series.name, "Puzzle of the week");

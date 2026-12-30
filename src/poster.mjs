@@ -1,5 +1,6 @@
 // render_poster: template + copy + real screens → exact-size PNGs (plus JPEG
 // twins, which Instagram needs) in library/renders/<date>-<slug>/.
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { FORMATS } from "./brand.mjs";
@@ -11,13 +12,13 @@ import { resolvePeople } from "./peopleRefs.mjs";
 import { renderImage } from "./render.mjs";
 import { POSTER_TEMPLATES } from "./templates/posters.mjs";
 
-export const slugify = (s) =>
-  String(s || "post")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40) || "post";
+// At most 40 characters. A longer name keeps a code made from all of it: cut off, "…-1" and "…-2"
+// became the same folder, and each slide of a carousel overwrote the one before.
+export function slugify(s) {
+  const slug = String(s || "post").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "post";
+  if (slug.length <= 40) return slug;
+  return `${slug.slice(0, 33).replace(/-+$/, "")}-${createHash("sha1").update(slug).digest("hex").slice(0, 6)}`;
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 

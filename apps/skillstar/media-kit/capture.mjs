@@ -111,8 +111,11 @@ function dataHelpers(api) {
 
   const playableExam = (learner) =>
     once(`playable:${learner.key}`, async () => {
-      const exams = (await api.get(`/exams${q(learner)}`)) || [];
-      for (const exam of exams.slice(0, 25)) {
+      // An exam for the learner's own class first, and its practice tests before past papers: an exam
+      // open to every class (RMO) looked wrong in a reel about a Class 3 child.
+      const rank = (e) => (e.classes?.length ? 0 : 2) + (/practice/i.test(e.category || "") ? 0 : 1);
+      const exams = [...((await api.get(`/exams${q(learner)}`)) || [])].sort((a, b) => rank(a) - rank(b));
+      for (const exam of exams.slice(0, 40)) {
         const rows = (await api.get(`/exams/${exam.id}/contents${q(learner)}`)) || [];
         const playable = rows.some((r) => r.type === "mocktest" && r.access !== "locked" && !r.draft);
         if (playable && exam.category) {

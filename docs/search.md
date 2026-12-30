@@ -55,6 +55,10 @@ refuses the key: verify the site in Bing Webmaster Tools and add its API key (be
    Add key → JSON. Keep the file private.
 3. Search Console → the `skillstar.in` property → Settings → Users and permissions → Add user: the
    service account's email, permission **Full** (resubmitting the sitemap needs it).
+   "Email not found" for a new service account (happened 2026-12-29, for hours)? Let the account verify the
+   domain itself: enable **Site Verification API**, ask it for a `DNS_TXT` token (`INET_DOMAIN`, scope
+   `siteverification`), add that as one more TXT value next to the existing one, call `webResource.insert`,
+   then `sites.add`. It becomes an owner of the property, and both TXT values must stay in DNS.
 4. Studio Settings → Search: paste the whole JSON file into "Google service account key", tick
    "Daily search check", Save, **Test search**, then **Run check now** on the Search tab.
 

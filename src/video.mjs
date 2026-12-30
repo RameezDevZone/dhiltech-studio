@@ -27,14 +27,24 @@ export function probe(file) {
   return { duration: Number(j.format?.duration || 0), hasAudio: (j.streams || []).some((s) => s.codec_type === "audio"), hasVideo: (j.streams || []).some((s) => s.codec_type === "video") };
 }
 
+// `input` writes to ffmpeg's stdin. If it fails, the promise rejects with its error: uncaught it would
+// stop the whole server, and swallowed it would leave a video that is cut short.
 export function ffmpeg(args, { input } = {}) {
   return new Promise((resolve, reject) => {
     const p = spawn(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: [input ? "pipe" : "ignore", "ignore", "pipe"] });
     let err = "";
     p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
-    p.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${err.slice(-800)}`))));
-    if (input) input(p.stdin);
+    let inputError = null;
+    p.on("close", (code) => (inputError ? reject(inputError) : code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${err.slice(-800)}`))));
+    if (!input) return;
+    p.stdin.on("error", () => {}); // ffmpeg stopped early: its own message, on close, says why
+    Promise.resolve()
+      .then(() => input(p.stdin))
+      .catch((e) => {
+        inputError = e;
+        p.kill();
+      });
   });
 }
 
@@ -176,8 +186,16 @@ async function prepareStoryboard(sb) {
   return { ...sb, scenes };
 }
 
+// An AI often writes "9x16" or "reel": those mean 9:16, no reason to send the whole post back.
+export function videoFormat(f) {
+  const v = String(f || "9:16").trim().replace(/\s*[x×/]\s*/i, ":");
+  if (VIDEO_FORMATS[v]) return v;
+  return /^(reel|short|story|vertical|portrait)s?$/i.test(v) ? "9:16" : f;
+}
+
 // `voice` ({speak, measure, voiceOn}) stands in for the voice provider in tests (see narrate).
-export async function renderVideo({ storyboard, name, onProgress, voice: voiceOpts } = {}) {
+export async function renderVideo({ storyboard: asked, name, onProgress, voice: voiceOpts } = {}) {
+  const storyboard = { ...asked, format: videoFormat(asked?.format) };
   const fmt = VIDEO_FORMATS[storyboard.format || "9:16"];
   if (!fmt) throw new Error(`Unknown video format ${storyboard.format}. Use ${Object.keys(VIDEO_FORMATS).join(", ")}.`);
   const fps = Math.min(60, Math.max(15, Number(storyboard.fps || 30)));
