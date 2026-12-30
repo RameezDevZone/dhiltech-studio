@@ -1749,6 +1749,109 @@ describe("📰 content plan rhythm", () => {
     }
   });
 
+  t("a newsletter's dates are judged on the day it's sent, not the day it's written", async () => {
+    const { staleDates } = await import("../src/sendDate.mjs");
+    const at = Date.parse("2027-01-24T17:00:00+05:30");
+    const girl = [{ name: "National Girl Child Day", date: "2027-01-24" }];
+    // Lines from the real January 2027 drafts, written on 29 December.
+    assert.match(staleDates("Every family can claim 20 bonus credits in the app until 4 January.", { at }).join(), /“4 January” has passed, so it can't be a last day: the newsletter is sent on Sunday 24 January 2027/);
+    assert.equal(staleDates("On 1 January we'll send New Year wishes to every family. On 12 January we’ll celebrate National Youth Day.", { at }).length, 2);
+    const republic = { at: Date.parse("2027-01-31T17:00:00+05:30"), days: [{ name: "Republic Day", date: "2027-01-26" }] };
+    assert.match(staleDates("Republic Day is coming up, and our new article explains it.", republic).join(), /Republic Day.*coming up/);
+    const pongal = { at: Date.parse("2027-01-17T17:00:00+05:30"), days: [{ name: "Pongal / Makar Sankranti", date: "2027-01-15" }] };
+    assert.equal(staleDates("Makar Sankranti is coming up.", pongal).length, 1, "either name of the day");
+    assert.match(staleDates("On 12 January, India celebrates National Youth Day. Read his story, and one thing you can do together that day.", pongal).join(), /that day/);
+    assert.equal(staleDates("Claim it until 31 December 2026.", { at: Date.parse("2027-01-03T17:00:00+05:30") }).length, 1, "a date in last year");
+    assert.equal(staleDates("Claim it until January 2nd.", { at: Date.parse("2027-01-03T17:00:00+05:30") }).length, 1);
+    // What's still true on the day is left alone.
+    for (const [text, when] of [
+      ["National Girl Child Day (24 January): every girl's right to learn. You can join until 24 January.", { at, days: girl }],
+      ["Republic Day was on 26 January, and our new article explains why India celebrates it. It also suggests one thing you can do together.", republic],
+      ["Pongal was on 15 January, and Republic Day is coming up on 26 January.", pongal],
+      ["The challenge opened on 4 January and you can answer until 31 January.", { at }],
+      ["We'll read about the Constitution, in force since 26 January 1950. All 5 may join until the end.", republic],
+      ["Read it here: https://skillstar.in/blog/republic-day-is-coming-up", republic],
+      ["In the new year we'll add more guides.", { at: Date.parse("2027-01-03T17:00:00+05:30"), days: [{ name: "New Year", date: "2027-01-01" }] }],
+    ]) assert.deepEqual(staleDates(text, when), [], text);
+  });
+
+  t("the digest is written for its send day: ended offers left out, passed days in the past, and checked again at approval and sending", async () => {
+    const content = await import("../src/content.mjs");
+    const { resetLiveCache } = await import("../src/facts.mjs");
+    const { addDays, istAt, istYmd, mondayOf } = await import("../src/dates.mjs");
+    const db = await getDb();
+    const monday = addDays(mondayOf(istYmd()), 28); // the digest of a week four weeks from now
+    const send = istAt(addDays(monday, 6), "17:00");
+    const long = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const utc = (ymd, hhmm) => new Date(Date.parse(istAt(ymd, hhmm))).toISOString().slice(0, 19); // as SkillStar's API writes it: UTC, no zone
+    const dayGone = addDays(monday, 1);
+    const calls = [];
+    let saved = null;
+    let sends = 0;
+    const restore = mockSkillStar({
+      "GET /studio/live": () => ({
+        promotions: [
+          { id: "p1", title: "Festival gift", credits: 20, message: "Merry Christmas!", status: "running", startsAt: utc(addDays(istYmd(), -2), "00:00"), endsAt: utc(addDays(istYmd(), 6), "00:00") },
+          { id: "p2", title: "Reading week", credits: 0, status: "upcoming", startsAt: utc(addDays(monday, 5), "00:00"), endsAt: utc(addDays(monday, 9), "00:00") },
+        ],
+        grandTests: [{ id: "g1", title: "Old test", classes: ["Class 5"], status: "upcoming", startsAt: utc(addDays(monday, -3), "10:00"), endsAt: utc(addDays(monday, -3), "12:00") }],
+        classGroups: { enabled: true, activeClasses: 3 },
+        newContent: [{ kind: "exam", name: "NMMS", publishedAt: utc(addDays(istYmd(), -1), "10:00") }],
+        referral: { inviteCredits: 30 },
+      }),
+      "GET /studio/newsletters": () => (saved ? [saved] : []),
+      "POST /studio/newsletters": ({ body }) => (saved = { id: "n1", slug: "digest", status: "draft", ...body }),
+      "PATCH /studio/newsletters/n1": ({ body }) => (saved = { ...saved, ...body }),
+      "POST /studio/newsletters/n1/send": () => ((sends += 1), { ...saved, status: "sent" }),
+    }, calls);
+    resetLiveCache();
+    try {
+      await db.collection("content").insertOne({ _id: "c-test-digest", kind: "newsletter", slot: "digest", topic: "The weekly digest", status: "planned", plannedFor: send, weekOf: "2000-01-03", days: [{ name: "Kite Day", date: dayGone, note: "Kites." }], history: [], createdAt: new Date(), updatedAt: new Date() });
+      const now = (await content.whatsOnFacts()).join("\n");
+      assert.match(now, /Festival gift.*running now/);
+      assert.match(now, /3 classes practising together this week/, "true this week");
+      assert.match(now, /New on SkillStar: NMMS/);
+      const tip = "Try one small puzzle together after dinner, let your child explain each step out loud, and finish while it is still fun. ".repeat(5);
+      const good = { subject: "One small puzzle a day", preheader: "A calm idea for the week", heading: "A calm idea", body: `Hello from SkillStar!\n\n${tip}\n\nThis week's special days\nKite Day was on ${long(dayGone)}.\n\nWith warm wishes,\nThe SkillStar team`, ctaLabel: "", ctaUrl: "" };
+      const asks = [];
+      const ask = async ({ text }) => {
+        asks.push(text);
+        return asks.length === 1 ? { ...good, body: good.body.replace(`Kite Day was on ${long(dayGone)}.`, "Kite Day is coming up.") } : good;
+      };
+      const drafted = await content.draftItem("c-test-digest", { ask, provider: "anthropic" });
+      assert.match(asks[0], new RegExp(`Sent to parents on: Sunday ${long(send.slice(0, 10))} \\d{4}, 17:00 India time`));
+      assert.match(asks[0], /Kite Day \(Tuesday .*already past when this is read\)/);
+      assert.match(asks[0], new RegExp(`Reading week.*running now, Saturday ${long(addDays(monday, 5))} \\d{4} to Tuesday ${long(addDays(monday, 8))} `), "on by then, in India time, and midnight ends the day before");
+      assert.match(asks[0], /both families get 30 credits/);
+      assert.doesNotMatch(asks[0], /Festival gift|Christmas|Old test|practising together this week|NMMS/, "over, or only true this week");
+      assert.match(asks[1], /“Kite Day” has passed/, "the check is fed back to the AI");
+      assert.equal(drafted.status, "drafted");
+
+      // Changed by hand in SkillStar into something out of date: it can't be approved until it's fixed.
+      const body = saved.body;
+      saved = { ...saved, body: body.replace("With warm wishes", `Claim your gift until ${long(dayGone)}.\n\nWith warm wishes`) };
+      await assert.rejects(content.approveItem("c-test-digest"), /would be out of date.*can't be a last day/);
+      saved = { ...saved, body };
+      assert.equal((await content.approveItem("c-test-digest")).status, "approved");
+
+      // Held back past its day (a page it links wasn't published): what was right on the day no longer is.
+      const yesterday = addDays(istYmd(), -1);
+      saved = { ...saved, body: `${body}\n\nYou can join until ${long(yesterday)}.` };
+      await db.collection("content").updateOne({ _id: "c-test-digest" }, { $set: { plannedFor: istAt(yesterday, "17:00") } });
+      await assert.rejects(content.publishItem("c-test-digest"), /would be out of date/);
+      assert.equal(sends, 0);
+      const held = await content.getItem("c-test-digest");
+      assert.deepEqual([held.status, held.claim], ["approved", undefined], "still approved, and free to send once it's fixed");
+      saved = { ...saved, body };
+      assert.equal((await content.publishItem("c-test-digest")).status, "sent");
+      assert.equal(sends, 1);
+    } finally {
+      restore();
+      resetLiveCache();
+      await db.collection("content").deleteMany({ _id: /^c-test-/ });
+    }
+  });
+
   t("drafts a blog in SkillStar (checks fed back to the AI), links its posts, and publishing is one click", async () => {
     const content = await import("../src/content.mjs");
     const { postGate } = content;

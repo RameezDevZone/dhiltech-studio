@@ -4,6 +4,7 @@ import { captionOverride, composeCaption, composeYouTube } from "./captions.mjs"
 import { settings } from "./config.mjs";
 import { advertisable, findExam, liveError, loadBlog, loadCatalog, loadChallenges, loadClaims, loadGuides, loadLive, loadNewsletters, loadTalentExams, loadTalentResults } from "./facts.mjs";
 import { contentBrief, postGate } from "./content.mjs";
+import { utcMs } from "./dates.mjs";
 import { upcomingDays } from "./importantDays.mjs";
 import { connected as skillstarConnected } from "./skillstar.mjs";
 import { librarySummary, listAssets } from "./library.mjs";
@@ -131,7 +132,6 @@ async function genericBrief() {
 // Read from SkillStar's public API (and /studio/live with the token). Writing into SkillStar is
 // drafts only (content.mjs, challenges.mjs); publishing is the owner's click. Newsletters are sent by
 // SkillStar's backend to families who opted in (the Studio holds no parent emails).
-const utcMs = (s) => (s ? Date.parse(/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(s) ? s : `${s}Z`) : NaN);
 const challengeOut = (c) => ({
   slug: c.slug,
   title: c.title,

@@ -14,5 +14,7 @@ export const istKey = (iso) => {
   if (!Number.isFinite(t)) return "";
   return new Date(t).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16);
 };
+/** SkillStar's API gives UTC times without a zone. */
+export const utcMs = (s) => (s ? Date.parse(/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(s) ? s : `${s}Z`) : NaN);
 export const isFirstMonday = (ymd) => weekdayOf(ymd) === 1 && Number(ymd.slice(8, 10)) <= 7;
 export const isThirdMonday = (ymd) => weekdayOf(ymd) === 1 && Number(ymd.slice(8, 10)) >= 15 && Number(ymd.slice(8, 10)) <= 21;

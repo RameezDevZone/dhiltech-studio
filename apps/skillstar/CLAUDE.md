@@ -36,6 +36,8 @@ SkillStar's repo has the backend side (`/api/v1/studio/*`) and `docs/marketing/a
   `checkCopy` and SkillStar's guide checks (fed back to the AI). A post linking a `/blog/`, `/guides/`
   or `/challenges/` page goes out only once it's published (`postGate`, used by `publishPost`: the post
   stays approved and `held`, re-checked every 15 minutes; `checkPost` warns).
+  **A digest is judged on the day it's sent** (`src/sendDate.mjs`): `whatsOnFacts({ at })` leaves out what has ended
+  by then and this week's counts, the AI gets the send time, and `staleDates` runs at draft, approval and sending.
 - **Challenges** (`src/challenges.mjs`): SkillStar ID = the family's invite code (7 chars today per the backend, 8 also read;
   `ID_ALPHABET`); `parseSkillstarId`, `judgeAnswer` (normalised; AI only suggests from the comment's
   words, never a handle); comments from FB/IG Graph (`instagram_manage_comments`,

@@ -15,7 +15,8 @@ import { advertisable, findExam, loadBlog, loadCatalog, loadChallengesAll, loadC
 import { askVisionJson, BadReply, makerProvider } from "./llm.mjs";
 import { listPosts, updatePost } from "./queue.mjs";
 import { CONNECT_HELP, connected, skillstar } from "./skillstar.mjs";
-import { addDays, istAt, istYmd, isFirstMonday, isThirdMonday, mondayOf, weekdayOf, weekIndex } from "./dates.mjs";
+import { addDays, istAt, istYmd, isFirstMonday, isThirdMonday, mondayOf, utcMs, weekdayOf, weekIndex } from "./dates.mjs";
+import { sayDay, sendMoment, staleDates, stillNew, stillOn } from "./sendDate.mjs";
 import { occurrences } from "./importantDays.mjs";
 import { searchProvider, searchWeb } from "./aiVisibility.mjs";
 import { perApp } from "./tenant.mjs";
@@ -121,7 +122,7 @@ export function contentSlotsForWeek(monday, { exam = null, days = [], newsOk = f
       weekOf: monday,
       topic: "The weekly digest",
       days: days.map((d) => ({ name: d.name, date: d.date, note: d.note })),
-      brief: `The weekly digest email for parents who opted in: this week's published blog articles and guide, ${days.length ? "a short “Days this week” part, " : ""}then what's on at SkillStar. Sent with an opt-in push (one a week).`,
+      brief: `The weekly digest email for parents who opted in: this week's published blog articles and guide, ${days.length ? "a short “This week's special days” part, " : ""}then what's on at SkillStar. Sent with an opt-in push (one a week).`,
     },
   ];
   if (isFirstMonday(monday)) {
@@ -362,10 +363,11 @@ export async function findNews({ search = searchWeb, log = () => {} } = {}) {
 // ── The weekly digest ───────────────────────────────────────────────────────
 const DIGEST_SYSTEM = `You write SkillStar's weekly digest email for parents who asked for it. SkillStar is a learning app for Indian children (LKG to Class 12), exam practice that feels like play, with Baba the AI tutor.
 Rules: warm, short and useful; speak to parents; simple English. Only the items and facts given: never invent an article, a feature, a date or a number. Credits never in rupees. No urgency, countdowns or fear; no promised marks or ranks; no "best".
+Time: parents read this email at the send time given, which can be weeks from now. Write for that moment. A day marked "already past" is over: past tense, invite them to share its story now, never "coming up", "get ready", "on the day" or "that day". Never an offer or event that isn't in the facts, and no seasonal greeting for a season that is over by then.
 Body: plain text (no HTML, no Markdown headings), paragraphs separated by a blank line. A two-line hello, then one short paragraph per article or guide ending with its full link (https://skillstar.in/...), then a short "What's on at SkillStar" paragraph from the facts given (skip it if there are none), then a kind sign-off from the SkillStar team. 150-350 words.
 Reply with ONLY one JSON object: {"subject": "≤ 70 characters", "preheader": "≤ 140 characters", "heading": "≤ 80 characters", "body": "...", "ctaLabel": "≤ 30 characters", "ctaUrl": "one https://skillstar.in/... link from the items"}`;
 
-async function digestProblems(reply, allowed) {
+async function digestProblems(reply, allowed, when) {
   const p = [];
   const subject = String(reply?.subject || "");
   const body = String(reply?.body || "");
@@ -379,36 +381,58 @@ async function digestProblems(reply, allowed) {
   if (reply?.ctaUrl && !allowed.includes(reply.ctaUrl)) p.push(`ctaUrl must be one of: ${allowed.join(", ")}.`);
   const r = await checkCopy({ texts: [subject, String(reply?.preheader || ""), String(reply?.heading || ""), body, String(reply?.ctaLabel || "")] });
   for (const e of r.errors) p.push(`${e.message}${e.match ? ` ("${e.match}")` : ""}`);
+  p.push(...staleDates([subject, reply?.preheader, reply?.heading, body].filter(Boolean).join("\n"), when));
   return p;
 }
 
-/** What's on at SkillStar, as plain facts (credits as credits, dates as given). */
-export async function whatsOnFacts() {
+/** When a digest reaches parents: its planned time, or now if that has passed (it was held back). */
+const sendTime = (item) => Math.max(Date.parse(item.plannedFor) || 0, Date.now());
+
+/** The saved digest as it would read at `at`: refuses one that is out of date by then (drafted early, or held back for weeks). */
+async function assertDigestInDate(item, at) {
+  const draft = (await skillstar.listNewsletters()).find((n) => n.id === item.skillstarId);
+  if (!draft) return;
+  const stale = staleDates([draft.subject, draft.preheader, draft.heading, draft.body].filter(Boolean).join("\n"), { at, days: item.days || [] });
+  if (stale.length) throw new Error(`The digest would be out of date: ${stale.join(" ")} ✨ Redraft it, or fix it in SkillStar's admin.`);
+}
+
+/**
+ * What's on at SkillStar, as plain facts (credits as credits, dates in India time). `at` is when people read it:
+ * what has ended by then is left out, and so is anything only known for this week.
+ */
+export async function whatsOnFacts({ at = Date.now() } = {}) {
   const live = await loadLive().catch(() => null);
   if (!live) return [];
   const facts = [];
-  for (const p of live.promotions || []) facts.push(`${p.emoji || "🎉"} ${p.title}: ${p.credits ? `${p.credits} bonus credits for every family` : "wishes for every family (no credits)"}${p.hasBadge ? ", and a day badge for children who practise" : ""} (${p.status === "running" ? "running now" : "coming"}, ${p.startsAt} to ${p.endsAt} UTC)${p.message ? `. ${p.message}` : ""}`);
-  for (const g of live.grandTests || []) facts.push(`📝 Grand test “${g.title}”${g.examFamily ? ` (${g.examFamily})` : ""} for ${(g.classes || []).join(", ") || "several classes"}, ${g.status === "live" ? "open now" : "coming"} (${g.startsAt} to ${g.endsAt} UTC), free while it's live`);
-  for (const n of (live.newContent || []).slice(0, 5)) facts.push(`🆕 New on SkillStar: ${n.name}${n.examFamily && n.examFamily !== n.name ? ` (${n.examFamily})` : ""}${n.classes?.length ? ` for ${n.classes.join(", ")}` : ""}`);
-  if (live.classGroups?.enabled && live.classGroups.activeClasses) facts.push(`👩‍🏫 Class groups: ${live.classGroups.activeClasses} classes practising together this week`);
+  const sameWeek = mondayOf(istYmd(at)) === mondayOf(istYmd());
+  const status = (x, open) => (utcMs(x.startsAt) <= at ? open : "coming");
+  const dates = (x) => `${sayDay(istYmd(utcMs(x.startsAt)))} to ${sayDay(istYmd(utcMs(x.endsAt) - 1))}`; // one ending at midnight ends the day before
+  const on = (list) => (list || []).filter((x) => stillOn(utcMs(x.endsAt), at));
+  for (const p of on(live.promotions)) facts.push(`${p.emoji || "🎉"} ${p.title}: ${p.credits ? `${p.credits} bonus credits for every family` : "wishes for every family (no credits)"}${p.hasBadge ? ", and a day badge for children who practise" : ""} (${status(p, "running now")}, ${dates(p)})${p.message ? `. ${p.message}` : ""}`);
+  for (const g of on(live.grandTests)) facts.push(`📝 Grand test “${g.title}”${g.examFamily ? ` (${g.examFamily})` : ""} for ${(g.classes || []).join(", ") || "several classes"}, ${status(g, "open now")} (${dates(g)}), free while it's live`);
+  for (const n of (live.newContent || []).filter((x) => (x.publishedAt ? stillNew(utcMs(x.publishedAt), at) : sameWeek)).slice(0, 5)) facts.push(`🆕 New on SkillStar: ${n.name}${n.examFamily && n.examFamily !== n.name ? ` (${n.examFamily})` : ""}${n.classes?.length ? ` for ${n.classes.join(", ")}` : ""}`);
+  if (sameWeek && live.classGroups?.enabled && live.classGroups.activeClasses) facts.push(`👩‍🏫 Class groups: ${live.classGroups.activeClasses} classes practising together this week`);
   if (live.referral?.inviteCredits) facts.push(`💌 Invite another family: both families get ${live.referral.inviteCredits} credits once they've confirmed their email and taken a first test`);
   return facts;
 }
 
 async function draftDigest(item, { ask, provider, log }) {
   const site = settings.siteUrl.replace(/\/$/, "");
+  const at = sendTime(item);
+  const moment = sendMoment(at, item.days || []);
   const week = (await listContent({ from: istAt(item.weekOf, "00:00"), to: istAt(addDays(item.weekOf, 6), "23:59") })).filter((i) => ["blog", "guide"].includes(i.kind) && i.linkPath && ["drafted", "approved", "published"].includes(i.status));
-  const articles = week.map((i) => ({ kind: i.kind, title: i.title, description: i.description || "", url: `${site}${i.linkPath}`, published: i.status === "published" }));
-  const facts = await whatsOnFacts();
+  const articles = week.map((i) => ({ kind: i.kind, title: i.title, description: i.description || "", url: `${site}${i.linkPath}`, published: i.status === "published", past: !!i.day && i.day.date < istYmd(at) ? `(${i.day.name} was on ${sayDay(i.day.date)}, already past)` : "" }));
+  const facts = await whatsOnFacts({ at });
   const allowed = [...articles.map((a) => a.url), `${site}/`, `${site}/blog`, `${site}/guides`];
   const text = [
-    `This week's articles and guide (in order):\n${articles.map((a) => `- ${a.kind}: “${a.title}” ${a.description} ${a.url}`).join("\n") || "- none this week: write a short note with one practical tip instead"}`,
-    item.days?.length ? `Days this week (add a short “Days this week” part, one line each, kind and simple):\n${item.days.map((d) => `- ${d.name} (${d.date}): ${d.note}`).join("\n")}` : "",
-    `What's on at SkillStar (facts from SkillStar, use only these):\n${facts.map((f) => `- ${f}`).join("\n") || "- nothing live this week"}`,
+    `Sent to parents on: ${moment.says}`,
+    `This week's articles and guide (in order):\n${articles.map((a) => `- ${a.kind}: “${a.title}” ${[a.description, a.past, a.url].filter(Boolean).join(" ")}`).join("\n") || "- none this week: write a short note with one practical tip instead"}`,
+    moment.days.length ? `The week's special days (add a short “This week's special days” part, one line each, kind and simple):\n${moment.days.map((d) => `- ${d.name} (${d.said}, ${d.when} when this is read): ${d.note}`).join("\n")}` : "",
+    `What's on at SkillStar (facts from SkillStar, use only these):\n${facts.map((f) => `- ${f}`).join("\n") || "- nothing: leave this part out"}`,
     item.ownerNote ? `The owner's note: ${item.ownerNote}` : "",
   ].filter(Boolean).join("\n\n");
   log("  writing the weekly digest…");
-  const reply = await askUntilClean({ ask, provider, system: DIGEST_SYSTEM, text, problems: (r) => digestProblems(r, allowed), log });
+  const reply = await askUntilClean({ ask, provider, system: DIGEST_SYSTEM, text, problems: (r) => digestProblems(r, allowed, { at, days: item.days || [] }), log });
   const payload = {
     subject: String(reply.subject).trim().slice(0, 90),
     preheader: String(reply.preheader || "").trim().slice(0, 160),
@@ -549,7 +573,7 @@ export async function saveDraft(id, fields, { by = "claude" } = {}) {
   try {
     if (item.kind === "newsletter") {
       const site = settings.siteUrl.replace(/\/$/, "");
-      fail(await digestProblems(fields, [...(fields.links || []), `${site}/`, `${site}/blog`, `${site}/guides`, ...((fields.body || "").match(/https:\/\/skillstar\.in\/(?:blog|guides)\/[a-z0-9-]+/g) || [])]));
+      fail(await digestProblems(fields, [...(fields.links || []), `${site}/`, `${site}/blog`, `${site}/guides`, ...((fields.body || "").match(/https:\/\/skillstar\.in\/(?:blog|guides)\/[a-z0-9-]+/g) || [])], { at: sendTime(item), days: item.days || [] }));
       const payload = { subject: fields.subject, preheader: fields.preheader || "", heading: fields.heading || "", body: fields.body, ctaLabel: fields.ctaUrl ? fields.ctaLabel || "Read on SkillStar" : "", ctaUrl: fields.ctaUrl || "" };
       const saved = item.skillstarId ? await skillstar.updateNewsletter(item.skillstarId, payload) : await skillstar.createNewsletter(payload);
       result = { skillstarId: saved.id, slug: saved.slug || null, title: payload.subject, description: payload.preheader, links: ((fields.body || "").match(/https:\/\/skillstar\.in(\/(?:blog|guides)\/[a-z0-9-]+)/g) || []).map((u) => u.replace(/^https:\/\/skillstar\.in/, "")) };
@@ -591,6 +615,7 @@ export async function publishItem(id, { by = "you" } = {}) {
       const r = await linkReady(p);
       if (!r.ok) throw new Error(`The digest links ${p}, which isn't published yet: publish it first, or ✨ Redraft the digest.`);
     }
+    await assertDigestInDate(item, Date.now());
   }
   const action = item.kind === "newsletter" ? "sending" : "publishing";
   const claimed = await (await items()).findOneAndUpdate({ _id: id, status: { $in: ["drafted", "approved"] }, claim: { $exists: false } }, { $set: { claim: { action, at: now(), by } } });
@@ -637,6 +662,7 @@ export async function approveItem(id, { by = "you" } = {}) {
     const errors = draft?.checks?.errors || [];
     if (errors.length) throw new Error(`SkillStar won't publish it yet: ${errors.join(" ")} ✨ Redraft it, or fix it in SkillStar's admin.`);
   }
+  if (item.kind === "newsletter") await assertDigestInDate(item, sendTime(item));
   const r = await (await items()).findOneAndUpdate(
     { _id: id, status: "drafted", claim: { $exists: false }, drafting: { $ne: true } },
     { $set: { status: "approved", approvedAt: now(), approvedBy: by, lastError: null, updatedAt: now() }, $unset: { nextTryAt: "" }, $push: { history: { at: now(), by, event: `approved for ${item.plannedFor}` } } },
