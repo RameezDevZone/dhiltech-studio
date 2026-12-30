@@ -1994,7 +1994,7 @@ function reviewCard(r) {
   </div>`;
 }
 
-// Families' own words from the app, without names (src/feedback.mjs). Read live from SkillStar.
+// People's own words from the app, without names (src/feedback.mjs). Read live from the app's server.
 let feedbackFilter = localStorageGet("studio:feedbackFilter") || "new";
 const FEEDBACK_KIND = { suggestion: "💡 Idea", problem: "🛠️ Problem", praise: "💛 Likes", survey: "📋 Survey" };
 
@@ -2012,7 +2012,6 @@ function feedbackCard(f) {
 }
 
 async function renderFeedback() {
-  if (!has("content")) return;
   const box = $("#feedbackBody");
   let o;
   try {
@@ -2027,13 +2026,15 @@ async function renderFeedback() {
   }
   const s = o.survey;
   const options = { new: "Not done yet", suggestion: "Ideas", problem: "Problems", praise: "What they like", survey: "Survey answers", done: "Done", all: "All" };
+  if (!s) delete options.survey;
+  if (!options[feedbackFilter]) { feedbackFilter = "new"; return renderFeedback(); }
   box.innerHTML = `
     <div class="stats">
       <div class="stat"><span>Not done yet</span><b class="${o.counts.new ? "warn-t" : "ok-t"}">${num(o.counts.new)}</b></div>
-      <div class="stat"><span>Would recommend us</span><b>${s.nps ?? "–"}</b><span class="hint" style="text-transform:none">from -100 to 100 · ${num(s.responses)} survey answers</span></div>
+      ${s ? `<div class="stat"><span>Would recommend us</span><b>${s.nps ?? "–"}</b><span class="hint" style="text-transform:none">from -100 to 100 · ${num(s.responses)} survey answers</span></div>` : ""}
     </div>
     <div class="bar"><span class="grow"></span><select id="feedbackFilter" aria-label="Show">${Object.entries(options).map(([k, l]) => `<option value="${k}">${l} (${num(o.counts[k])})</option>`).join("")}</select></div>
-    ${o.items.length ? o.items.map(feedbackCard).join("") : `<p class="hint">${o.counts.all ? "None here." : "Nothing yet. Families see this page from the next app version."}</p>`}`;
+    ${o.items.length ? o.items.map(feedbackCard).join("") : `<p class="hint">${o.counts.all ? "None here." : "Nothing yet. The page comes with the next app version."}</p>`}`;
   $("#feedbackFilter").value = feedbackFilter;
   $("#feedbackFilter").onchange = (e) => {
     feedbackFilter = e.target.value;
@@ -2596,7 +2597,7 @@ async function chooseApp(q) {
     $("#appIcon").hidden = false;
     document.title = `${mine.name} · Dhil Tech Studio`;
   }
-  document.querySelectorAll("[data-feature]").forEach((el) => (el.hidden = !has(el.dataset.feature)));
+  document.querySelectorAll("[data-feature]").forEach((el) => (el.hidden = el.dataset.feature.startsWith("!") ? has(el.dataset.feature.slice(1)) : !has(el.dataset.feature)));
   document.querySelectorAll("#tabs button:not([data-tab=apps]):not([data-tab=finance])").forEach((b) => (b.hidden ||= !mine));
   document.querySelectorAll("#tabs .group").forEach((g) => (g.hidden = ![...g.querySelectorAll("button")].some((b) => !b.hidden)));
   document.querySelectorAll("[data-app-name]").forEach((el) => (el.textContent = app.name));

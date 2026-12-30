@@ -1,6 +1,7 @@
 // One Studio, many apps: each app's data, settings, brand, rules and files stay its own.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { createServer } from "node:http";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
@@ -20,6 +21,49 @@ const { startServer } = await import("../src/server.mjs");
 
 before(start);
 after(stop);
+
+describe("feedback from any app", () => {
+  it("is read beside the sales feed, with the same token, and never from another address", async () => {
+    const { feedbackFeed, feedbackOverview, setFeedbackDone } = await import("../src/feedback.mjs");
+    const seen = [];
+    let status = 200;
+    const srv = createServer((req, res) => {
+      seen.push([req.url, req.headers.authorization]);
+      if (status === 302) return res.writeHead(302, { Location: "/elsewhere" }).end();
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify({ app: "dhil-ludo", items: [
+        { id: "f1", kind: "suggestion", message: "A board with trains", platform: "android", appVersion: "1.2.0", at: "2026-12-30T06:00:00Z", playerId: "p1", name: "A Player" },
+        { id: "f2", kind: "problem", message: "No sound", platform: "ios", appVersion: "1.2.0", at: "2026-12-29T06:00:00Z" }] }));
+    });
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const ludoDo = (fn) => inApp("dhil-ludo", async () => { await store.refreshSettings(); return fn(); });
+    try {
+      const off = await ludoDo(() => feedbackOverview());
+      assert.equal(off.connected, false);
+      assert.doesNotMatch(off.help, /SkillStar/);
+      await inApp("dhil-ludo", () => store.saveSettings({ "sales.url": `${base}/api/v1/studio/finance/sales`, "sales.token": "feed-token" }));
+      const all = await ludoDo(() => feedbackOverview({ filter: "all" }));
+      assert.deepEqual(seen, [["/api/v1/studio/feedback", "Bearer feed-token"]]);
+      assert.deepEqual(all.items.map((i) => [i.id, i.kind]), [["f1", "suggestion"], ["f2", "problem"]]);
+      assert.equal(all.survey, null);
+      assert.ok(!JSON.stringify(all).includes("A Player") && !JSON.stringify(all).includes("playerId"));
+      await ludoDo(() => setFeedbackDone("f1", true));
+      assert.deepEqual((await ludoDo(() => feedbackOverview())).items.map((i) => i.id), ["f2"]);
+      for (const [code, say] of [[401, /refused the token/], [404, /no feedback feed yet/], [500, /500/]]) { status = code; await assert.rejects(ludoDo(() => feedbackOverview()), say); }
+      status = 302; seen.length = 0;
+      await assert.rejects(ludoDo(() => feedbackOverview()));
+      assert.equal(seen.length, 1, "a redirect is not followed");
+      await inApp("dhil-ludo", () => store.saveSettings({ "feedback.url": "http://example.com/feedback" }));
+      await assert.rejects(ludoDo(() => feedbackOverview()), /https/);
+      await inApp("dhil-ludo", () => store.saveSettings({ "feedback.url": "", "sales.url": "https://example.com/sales" }));
+      assert.equal(await ludoDo(() => feedbackFeed().url), "", "nothing is guessed from another kind of address");
+    } finally {
+      await inApp("dhil-ludo", () => store.saveSettings({ "sales.url": "", "sales.token": "", "feedback.url": "" }));
+      srv.close();
+    }
+  });
+});
 
 describe("each app is its own", () => {
   it("refuses to run without an app", () => {
