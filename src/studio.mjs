@@ -1,6 +1,6 @@
 // High-level operations shared by the MCP tools (Claude) and the review page (you).
 import { brand, FORMATS, VIDEO_FORMATS, has, moodNames } from "./brand.mjs";
-import { captionOverride, composeCaption, composeYouTube } from "./captions.mjs";
+import { captionOverride, composeCaption, composeYouTube, staleWhatsOn } from "./captions.mjs";
 import { settings } from "./config.mjs";
 import { advertisable, findExam, liveError, loadBlog, loadCatalog, loadChallenges, loadClaims, loadGuides, loadLive, loadNewsletters, loadTalentExams, loadTalentResults } from "./facts.mjs";
 import { contentBrief, postGate } from "./content.mjs";
@@ -354,6 +354,8 @@ export async function checkPost(id) {
     r.errors.forEach((e) => errors.push({ ...e, platform: "on-image" }));
     r.warnings.filter((w) => w.rule !== "exam-disclaimer").forEach((w) => warnings.push({ ...w, platform: "on-image" }));
   }
+  // Made weeks early: an offer that has ended by the day it goes out.
+  for (const message of staleWhatsOn(post)) errors.push({ rule: "out-of-date", platform: "dates", message });
   // 📊 The story poll's words (typed into Instagram's sticker by hand) follow the same rules.
   if (post.poll) {
     const r = await checkCopy({ texts: [post.poll.question, ...(post.poll.options || [])] });

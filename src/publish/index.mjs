@@ -3,7 +3,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { composeCaption, composeYouTube } from "../captions.mjs";
+import { composeCaption, composeYouTube, staleWhatsOn } from "../captions.mjs";
 import { bootstrap, paths, relLibrary, settings } from "../config.mjs";
 import { addAsset } from "../library.mjs";
 import { postGate } from "../content.mjs";
@@ -171,6 +171,13 @@ export async function publishPost(id, { platforms, log = () => {} } = {}) {
   if (!gate.ok) {
     await setHeld(id, gate.message);
     throw new Error(gate.message);
+  }
+  // A "What's on" post that waited too long: what it offers may be over by now.
+  const stale = staleWhatsOn(before);
+  if (stale.length) {
+    const message = `This post would be out of date: ${stale.join(" ")} Unapprove it and fix its words, or delete it.`;
+    await setHeld(id, message);
+    throw new Error(message);
   }
   if (before.held) await setHeld(id, null);
   const post = await claimForPublishing(id);

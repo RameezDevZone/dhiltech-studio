@@ -6,11 +6,12 @@
 // launch, the third Monday's its results. Important days (confirmed dates only) add a wishes
 // poster and a reel. Existing posts are matched by date + time (or slot), never by date alone.
 // English by default; Malayalam only when the owner asks (langs).
-import { addDays, istAt, istKey, istYmd, isFirstMonday, isThirdMonday, mondayOf, weekdayOf, weekIndex } from "./dates.mjs";
-import { challengeIdFor, examForWeek, getItem, planContentWeek, whatsOnFacts } from "./content.mjs";
+import { addDays, istAt, istKey, istYmd, isFirstMonday, isThirdMonday, mondayOf, utcMs, weekdayOf, weekIndex } from "./dates.mjs";
+import { challengeIdFor, examForWeek, getItem, planContentWeek, whatsOnAt } from "./content.mjs";
 import { loadChallenges, loadTalentExams, loadTalentResults, loadLive } from "./facts.mjs";
 import { occurrences } from "./importantDays.mjs";
 import { createPost, listPosts } from "./queue.mjs";
+import { sayDay, stillOn } from "./sendDate.mjs";
 import { settings } from "./config.mjs";
 import { CHALLENGE_SLOTS, DAY_SLOTS, DEMO_FEATURES, GK_TOPICS, PUZZLE_CLASSES, PUZZLE_SUBJECTS, slotExtras, slotsFor, TALENT_ANGLES, TALENT_SLOTS, trickFor, WEEK, WHATS_ON_EVERGREEN } from "./socialPlan.mjs";
 import { talentExamOut } from "./studio.mjs";
@@ -46,33 +47,55 @@ async function slotHistory(monday) {
   return { counts, tricksDone: tricks.slice(0, 30).map((t) => t.what) };
 }
 
-/** "What's on" for the Saturday post: live events first (facts from SkillStar only), else an evergreen feature. */
-export async function whatsOnBrief(week) {
+const sayIst = (iso) => sayDay(istYmd(utcMs(iso)));
+const sayEnd = (iso) => sayDay(istYmd(utcMs(iso) - 1)); // one ending at midnight ends the day before
+
+/** Where a Talent Exam edition will stand at `at` (SkillStar's own rules, talent_exam_service.phase); null once it's over. */
+function talentPhaseAt(e, at) {
+  const [opens, closes] = [utcMs(e.registrationOpensAt), utcMs(e.registrationClosesAt)];
+  const starts = (e.slots || []).map((s) => utcMs(s.startsAt)).filter(Number.isFinite);
+  if (![opens, closes, ...starts].some(Number.isFinite)) return e.phase; // no dates yet: only announced
+  if (at < opens) return "coming_soon";
+  if (at <= closes) return "registration_open";
+  if (!starts.length || at < Math.min(...starts)) return "registration_closed";
+  return at <= Math.max(...(e.slots || []).map((s) => utcMs(s.endsAt || s.startsAt)).filter(Number.isFinite)) ? "live" : null;
+}
+
+const RESULTS_NEWS_MS = 21 * 86_400_000; // as in facts.mjs loadTalentResults
+
+/** "What's on" for the Saturday post, as it will be when the post goes out (`at`), not when it's planned: events
+ *  first (facts from SkillStar only), else an evergreen feature. */
+export async function whatsOnBrief(week, { at = Date.now() } = {}) {
   const facts = [];
   let linkPath = null;
   for (const e of await loadTalentExams().catch(() => [])) {
+    const phase = talentPhaseAt(e, at);
+    if (!phase) continue;
     const t = talentExamOut(e);
     const prizes = t.prizes.length ? `prizes per category: ${t.prizes.join("; ")}` : "prizes for the top places";
-    facts.push(`SkillStar Talent Search Exam “${e.title}”: ${TALENT_PHASE[e.phase] || e.phase}; registration ${day(e.registrationOpensAt)} to ${day(e.registrationClosesAt)}${t.examDays ? `; exam days ${t.examDays.first} to ${t.examDays.last}` : ""}; fee ${e.registrationFeeCredits} credits; ${prizes}; a certificate for everyone at the pass mark, a Certificate of Merit for every prize winner`);
+    facts.push(`SkillStar Talent Search Exam “${e.title}”: ${TALENT_PHASE[phase] || phase}${e.registrationOpensAt && e.registrationClosesAt ? `; registration ${sayIst(e.registrationOpensAt)} to ${sayEnd(e.registrationClosesAt)}` : ""}${t.examDays ? `; exam days ${t.examDays.first} to ${t.examDays.last}` : ""}; fee ${e.registrationFeeCredits} credits; ${prizes}; a certificate for everyone at the pass mark, a Certificate of Merit for every prize winner`);
     linkPath ||= "/talent-exam";
   }
   for (const r of await loadTalentResults().catch(() => [])) {
+    if (!stillOn(utcMs(r.resultsPublishedAt) + RESULTS_NEWS_MS, at)) continue;
     facts.push(`Results are out for “${r.title}”: parents can see their child's result and certificate in the app (never name or picture any child, never a score)`);
     linkPath ||= "/talent-exam";
   }
-  facts.push(...(await whatsOnFacts().catch(() => [])));
+  const { events, always } = await whatsOnAt(at).catch(() => ({ events: [], always: [] }));
+  facts.push(...events);
   for (const c of await loadChallenges().catch(() => [])) {
-    if (c.phase === "open" || c.phase === "upcoming") {
-      facts.push(`SkillStar challenge “${c.title}” (${c.phase}), until ${day(c.endsAt)}, ${c.prizeCredits} credits for up to ${c.maxWinners} winners, rules /challenges/${c.slug}`);
+    if ((c.phase === "open" || c.phase === "upcoming") && stillOn(utcMs(c.endsAt), at)) {
+      facts.push(`SkillStar challenge “${c.title}” (${utcMs(c.startsAt) > at ? `opens ${sayIst(c.startsAt)}` : "open"}), until ${sayEnd(c.endsAt)}, ${c.prizeCredits} credits for up to ${c.maxWinners} winners, rules /challenges/${c.slug}`);
       linkPath ||= `/challenges/${c.slug}`;
     }
   }
-  if (facts.length) return { text: `live now, lead with the first and mention at most three: ${facts.join(" · ")}`, linkPath };
-  return { text: WHATS_ON_EVERGREEN[((week % WHATS_ON_EVERGREEN.length) + WHATS_ON_EVERGREEN.length) % WHATS_ON_EVERGREEN.length], linkPath: null };
+  if (facts.length) return { text: `on ${sayDay(istYmd(at))}, when this post goes out (write for that day), lead with the first and mention at most three: ${[...facts, ...always].join(" · ")}`, linkPath };
+  const feature = WHATS_ON_EVERGREEN[((week % WHATS_ON_EVERGREEN.length) + WHATS_ON_EVERGREEN.length) % WHATS_ON_EVERGREEN.length];
+  return { text: `${feature}${always.length ? `. Only if the post is about it: ${always.join(" · ")}` : ""}`, linkPath: null };
 }
 
-/** Everything plan_week / plan_day need for one week (one call per week). */
-export async function weekEnv(monday) {
+/** Everything plan_week / plan_day need for one week (one call per week). `day`: the one planned, else its Saturday ("What's on"). */
+export async function weekEnv(monday, { day: ymd = addDays(monday, 5) } = {}) {
   const week = weekIndex(monday);
   if (!has("content")) {
     const days = await occurrences(monday, addDays(monday, 6)).catch(() => []);
@@ -82,7 +105,7 @@ export async function weekEnv(monday) {
   const exam = await examForWeek(monday);
   const { items } = await planContentWeek({ start: monday, exam });
   const days = await occurrences(monday, addDays(monday, 6)).catch(() => []);
-  const whatsOn = await whatsOnBrief(week);
+  const whatsOn = await whatsOnBrief(week, { at: Date.parse(istAt(ymd, WEEK.find((s) => s.id === "sat-whatson").time)) });
   const live = await loadLive().catch(() => null);
   const talent = await talentForWeek(week);
   const { counts: series, tricksDone } = await slotHistory(monday).catch(() => ({ counts: {}, tricksDone: [] }));

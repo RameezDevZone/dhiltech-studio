@@ -5,6 +5,7 @@
 import { brand, has } from "./brand.mjs";
 import { settings } from "./config.mjs";
 import { countHashtags, HASHTAG_RE, PLATFORM_LIMITS, xLength } from "./rules.mjs";
+import { staleDates } from "./sendDate.mjs";
 import { HASHTAG_COUNT, hashtagsFor, YOUTUBE_TAGS } from "./hashtags.mjs";
 
 // WhatsApp shows every URL in full (no link text) and counts no clicks, so links there are
@@ -194,4 +195,11 @@ export function composeYouTube(post) {
   title = title.slice(0, 100);
   const description = composeCaption({ ...post, captions: { ...post.captions, youtube: yt.description || post.captions?.default } }, "youtube");
   return { title, description, tags: hashtagsFor(post, YOUTUBE_TAGS) };
+}
+
+/** A "What's on" post names offers and dates: what would be out of date when it goes out (its time, or now if that has passed). */
+export function staleWhatsOn(post) {
+  if (post.theme !== "whatson") return [];
+  const captions = (post.platforms || []).map((p) => (p === "youtube" ? composeYouTube(post).description : composeCaption(post, p)));
+  return staleDates([...captions, ...(post.onImageText || [])].join("\n"), { at: Math.max(Date.parse(post.date) || 0, Date.now()) });
 }

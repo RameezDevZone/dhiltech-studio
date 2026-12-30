@@ -46,7 +46,7 @@ export async function planDay({ date, prompt = "", ask = askVisionJson, provider
   if (!YMD.test(String(date || ""))) throw new Error("Pick a day (YYYY-MM-DD).");
   if (date < istYmd()) throw new Error("That day is in the past.");
   const note = String(prompt || "").trim().slice(0, 2000);
-  const env = await weekEnv(mondayOf(date));
+  const env = await weekEnv(mondayOf(date), { day: date });
   const slots = postsForDate(date, env, { langs }).filter((p) => Date.parse(p.date) > Date.now());
   const content = (await listContent({ from: `${date}T00:00:00+05:30`, to: `${date}T23:59:59+05:30` })).filter((i) => ["planned", "drafted"].includes(i.status));
 

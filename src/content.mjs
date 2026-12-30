@@ -398,12 +398,14 @@ async function assertDigestInDate(item, at) {
 
 /**
  * What's on at SkillStar, as plain facts (credits as credits, dates in India time). `at` is when people read it:
- * what has ended by then is left out, and so is anything only known for this week.
+ * what has ended by then is left out, and so is anything only known for this week. `events` have dates or are new;
+ * `always` is there every week.
  */
-export async function whatsOnFacts({ at = Date.now() } = {}) {
+export async function whatsOnAt(at = Date.now()) {
   const live = await loadLive().catch(() => null);
-  if (!live) return [];
+  if (!live) return { events: [], always: [] };
   const facts = [];
+  const always = [];
   const sameWeek = mondayOf(istYmd(at)) === mondayOf(istYmd());
   const status = (x, open) => (utcMs(x.startsAt) <= at ? open : "coming");
   const dates = (x) => `${sayDay(istYmd(utcMs(x.startsAt)))} to ${sayDay(istYmd(utcMs(x.endsAt) - 1))}`; // one ending at midnight ends the day before
@@ -411,9 +413,13 @@ export async function whatsOnFacts({ at = Date.now() } = {}) {
   for (const p of on(live.promotions)) facts.push(`${p.emoji || "🎉"} ${p.title}: ${p.credits ? `${p.credits} bonus credits for every family` : "wishes for every family (no credits)"}${p.hasBadge ? ", and a day badge for children who practise" : ""} (${status(p, "running now")}, ${dates(p)})${p.message ? `. ${p.message}` : ""}`);
   for (const g of on(live.grandTests)) facts.push(`📝 Grand test “${g.title}”${g.examFamily ? ` (${g.examFamily})` : ""} for ${(g.classes || []).join(", ") || "several classes"}, ${status(g, "open now")} (${dates(g)}), free while it's live`);
   for (const n of (live.newContent || []).filter((x) => (x.publishedAt ? stillNew(utcMs(x.publishedAt), at) : sameWeek)).slice(0, 5)) facts.push(`🆕 New on SkillStar: ${n.name}${n.examFamily && n.examFamily !== n.name ? ` (${n.examFamily})` : ""}${n.classes?.length ? ` for ${n.classes.join(", ")}` : ""}`);
-  if (sameWeek && live.classGroups?.enabled && live.classGroups.activeClasses) facts.push(`👩‍🏫 Class groups: ${live.classGroups.activeClasses} classes practising together this week`);
-  if (live.referral?.inviteCredits) facts.push(`💌 Invite another family: both families get ${live.referral.inviteCredits} credits once they've confirmed their email and taken a first test`);
-  return facts;
+  if (sameWeek && live.classGroups?.enabled && live.classGroups.activeClasses) always.push(`👩‍🏫 Class groups: ${live.classGroups.activeClasses} classes practising together this week`);
+  if (live.referral?.inviteCredits) always.push(`💌 Invite another family: both families get ${live.referral.inviteCredits} credits once they've confirmed their email and taken a first test`);
+  return { events: facts, always };
+}
+export async function whatsOnFacts({ at = Date.now() } = {}) {
+  const { events, always } = await whatsOnAt(at);
+  return [...events, ...always];
 }
 
 async function draftDigest(item, { ask, provider, log }) {

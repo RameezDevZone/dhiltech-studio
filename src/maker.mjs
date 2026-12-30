@@ -16,6 +16,7 @@ import { renderPoster, slugify } from "./poster.mjs";
 import { getPost, listPosts, updatePost } from "./queue.mjs";
 import { closeBrowser } from "./render.mjs";
 import { checkCopy } from "./rules.mjs";
+import { staleDates } from "./sendDate.mjs";
 import { checkPost, textsOf } from "./studio.mjs";
 import { ensureLocal } from "./storage.mjs";
 import { postersFor } from "./templates/posters.mjs";
@@ -221,7 +222,15 @@ export async function makePost(postId, { log = () => {}, ask = askVisionJson, pr
       continue;
     }
     // The same rules the approval gate runs, before spending a render on them.
-    const words = await checkCopy({ texts: [...wordsOf(next), ...captionTexts(next.caption, next.x)], examNamed: post.examNamed });
+    const said = [...wordsOf(next), ...captionTexts(next.caption, next.x)];
+    const stale = post.theme === "whatson" ? staleDates(said.join("\n"), { at: Date.parse(post.date) }) : [];
+    if (stale.length) {
+      feedback = `Your last answer would be out of date when the post goes out: ${stale.join(" ")}`;
+      log(`  ✗ dates: ${stale.join(" ")}`);
+      reply = next;
+      continue;
+    }
+    const words = await checkCopy({ texts: said, examNamed: post.examNamed });
     if (!words.ok) {
       feedback = `Your last answer broke the promotion rules; rewrite those words: ${words.errors.map((e) => `${e.message}${e.match ? ` ("${e.match}")` : ""}`).join(" ")}`;
       log(`  ✗ copy check: ${words.errors.map((e) => e.rule).join(", ")}`);

@@ -1754,7 +1754,7 @@ describe("📰 content plan rhythm", () => {
     const at = Date.parse("2027-01-24T17:00:00+05:30");
     const girl = [{ name: "National Girl Child Day", date: "2027-01-24" }];
     // Lines from the real January 2027 drafts, written on 29 December.
-    assert.match(staleDates("Every family can claim 20 bonus credits in the app until 4 January.", { at }).join(), /“4 January” has passed, so it can't be a last day: the newsletter is sent on Sunday 24 January 2027/);
+    assert.match(staleDates("Every family can claim 20 bonus credits in the app until 4 January.", { at }).join(), /“4 January” has passed, so it can't be a last day: this goes out on Sunday 24 January 2027/);
     assert.equal(staleDates("On 1 January we'll send New Year wishes to every family. On 12 January we’ll celebrate National Youth Day.", { at }).length, 2);
     const republic = { at: Date.parse("2027-01-31T17:00:00+05:30"), days: [{ name: "Republic Day", date: "2027-01-26" }] };
     assert.match(staleDates("Republic Day is coming up, and our new article explains it.", republic).join(), /Republic Day.*coming up/);
@@ -1850,6 +1850,98 @@ describe("📰 content plan rhythm", () => {
       resetLiveCache();
       await db.collection("content").deleteMany({ _id: /^c-test-/ });
     }
+  });
+
+  t("Saturday's What's on is planned for the day it goes out: what's over by then is left out, dates in India time", async () => {
+    const { planWeek, whatsOnBrief } = await import("../src/planner.mjs");
+    const { loadChallenges, loadTalentExams, resetLiveCache } = await import("../src/facts.mjs");
+    // The real January 2027 case: exam days 1-10 January, registration until 10 January, the puzzle 4-11 January.
+    const talent = { slug: "annual-2027", title: "Annual Talent Championship 2027", phase: "registration_open", registrationOpensAt: "2026-11-14T15:30:00", registrationClosesAt: "2027-01-08T15:30:00", registrationFeeCredits: 50, prizes: [], slots: [{ startsAt: "2026-12-31T18:30:00", endsAt: "2026-12-31T19:30:00" }, { startsAt: "2027-01-10T17:30:00", endsAt: "2027-01-10T18:30:00" }] };
+    const puzzle = { slug: "storybook", title: "Storybook Puzzle", phase: "upcoming", startsAt: "2027-01-04T14:00:00", endsAt: "2027-01-11T18:30:00", prizeCredits: 50, maxWinners: 3 };
+    const restore = mockSkillStar({
+      "GET /studio/live": () => ({
+        promotions: [{ id: "p1", title: "Christmas gift", credits: 20, status: "running", startsAt: "2026-12-22T18:30:00", endsAt: "2027-01-04T18:30:00" }],
+        grandTests: [], newContent: [], classGroups: { enabled: true, activeClasses: 3 }, referral: { inviteCredits: 30 },
+      }),
+    });
+    const api = globalThis.fetch;
+    const lists = { "/api/v1/public/talent-exams": [talent], "/api/v1/public/challenges": [puzzle] };
+    globalThis.fetch = async (url, opts) => {
+      const { pathname } = new URL(String(url));
+      return pathname.startsWith("/api/v1/public/") ? Response.json(lists[pathname] || []) : api(url, opts);
+    };
+    resetLiveCache();
+    try {
+      await loadTalentExams({ refresh: true });
+      await loadChallenges({ refresh: true });
+      const on = async (ymd) => (await whatsOnBrief(1, { at: Date.parse(`${ymd}T11:00:00+05:30`) }));
+      const jan2 = await on("2027-01-02");
+      assert.match(jan2.text, /^on Saturday 2 January 2027, when this post goes out/);
+      assert.match(jan2.text, /registration open; registration Saturday 14 November 2026 to Friday 8 January 2027/);
+      assert.match(jan2.text, /Christmas gift.*running now, Wednesday 23 December 2026 to Monday 4 January 2027/, "India time: the 23rd, not the 22nd");
+      assert.match(jan2.text, /Storybook Puzzle” \(opens Monday 4 January 2027\)/);
+      assert.equal(jan2.linkPath, "/talent-exam");
+      const jan9 = await on("2027-01-09");
+      assert.match(jan9.text, /exam days now/, "registration closed on the 8th, exams until the 10th");
+      assert.match(jan9.text, /Storybook Puzzle” \(open\), until Monday 11 January 2027/, "midnight ends the day before");
+      assert.doesNotMatch(jan9.text, /Christmas|registration open;/);
+      // Nothing with a date left: an everyday feature, not the same invite post every week.
+      const jan16 = await on("2027-01-16");
+      assert.doesNotMatch(jan16.text, /Talent|Puzzle|Christmas|this week/);
+      assert.match(jan16.text, /^Baba, the patient AI tutor.*Only if the post is about it: .*30 credits/);
+      assert.equal(jan16.linkPath, null);
+      // plan_week asks for that week's own Saturday, however early it's planned.
+      const week = await planWeek({ start: "2099-05-11" });
+      const sat = await queue.getPost(week.created.find((p) => p.title === "What's on at SkillStar").id);
+      assert.equal(sat.date.slice(0, 10), "2099-05-16");
+      assert.doesNotMatch(sat.brief, /Talent Championship|Christmas gift|Storybook|practising together this week/);
+      assert.equal(sat.linkPath || null, null);
+      for (const p of week.created) await queue.deletePost(p.id);
+    } finally {
+      for (const k of Object.keys(lists)) lists[k] = [];
+      await loadTalentExams({ refresh: true });
+      await loadChallenges({ refresh: true });
+      restore();
+      resetLiveCache();
+      await (await getDb()).collection("content").deleteMany({ weekOf: "2099-05-11" });
+    }
+  });
+
+  t("a What's on post that would be out of date is refused: by the maker, at approval, and if it was held back too long", async () => {
+    const { checkPost } = await import("../src/studio.mjs");
+    const { publishPost } = await import("../src/publish/index.mjs");
+    const { makePost } = await import("../src/maker.mjs");
+    const base = { theme: "whatson", platforms: ["instagram", "facebook"], assets: [{ id: "renders/x.png", role: "main" }] };
+    const said = (en) => ({ default: { en, ml: "" } });
+    const old = await queue.createPost({ ...base, title: "What's on", date: "2099-01-16T11:00:00+05:30", captions: said("The Talent Championship is on. Registration is open until 10 January."), onImageText: ["Get ready for 9 January"] });
+    const checks = await checkPost(old.id);
+    assert.deepEqual(checks.errors.filter((e) => e.rule === "out-of-date").map((e) => /“(.*?)” has passed/.exec(e.message)[1]), ["10 January", "9 January"], "the caption and the picture's words");
+    await assert.rejects(queue.approvePost(old.id), /check|error|fix/i);
+    await queue.updatePost(old.id, { date: "2099-01-08T11:00:00+05:30" });
+    assert.ok(!(await checkPost(old.id)).errors.some((e) => e.rule === "out-of-date"), "right on an earlier Saturday");
+    const other = await queue.createPost({ ...base, theme: "gk", title: "Did you know?", date: "2099-01-16T11:00:00+05:30", captions: said("The fair ran until 10 January.") });
+    assert.ok(!(await checkPost(other.id)).errors.some((e) => e.rule === "out-of-date"), "only What's on posts");
+
+    const day = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+    const late = await queue.createPost({ ...base, title: "Held back", date: new Date(Date.now() - 5 * 86_400_000).toISOString(), captions: said(`Claim your gift until ${day(-2)}.`), checks: { ok: true, errors: [], warnings: [] } });
+    await queue.approvePost(late.id);
+    await assert.rejects(publishPost(late.id), /would be out of date.*can't be a last day/);
+    const held = await queue.getPost(late.id);
+    assert.equal(held.status, "approved");
+    assert.match(held.held.reason, /Unapprove it and fix its words/);
+
+    const idea = await queue.createPost({ theme: "whatson", title: "What's on at SkillStar", brief: "x", kind: "image", platforms: ["instagram"], date: "2099-01-16T11:00:00+05:30", status: "idea" });
+    const asks = [];
+    const ask = async ({ text }) => {
+      asks.push(text);
+      if (/render of your last input/.test(text)) return { action: "done" };
+      const caption = { en: asks.length === 1 ? "The gift is here for every family until 4 January. Take a look together this weekend." : "Baba explains one topic at a time. Take a look together this weekend." };
+      return { action: "make", slides: [{ template: "whatson", data: { headline: "What's on at SkillStar", items: [{ emoji: "🦉", title: "Learn with Baba", text: "One topic at a time" }] } }], caption, hashtags: ["SkillStar"] };
+    };
+    const made = await makePost(idea.id, { ask, provider: "anthropic" });
+    assert.match(asks[1], /would be out of date when the post goes out: “4 January” has passed/);
+    assert.ok(!made.checks.errors.some((e) => e.rule === "out-of-date"));
+    for (const p of [old, other, late, idea]) await queue.deletePost(p.id);
   });
 
   t("drafts a blog in SkillStar (checks fed back to the AI), links its posts, and publishing is one click", async () => {

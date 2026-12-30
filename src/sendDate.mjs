@@ -1,6 +1,6 @@
-// What a newsletter may say on the day it's SENT. Digests are drafted days or weeks early, so a text that was
-// true while writing ("claim it until 4 January", "Republic Day is coming up") can be wrong when parents read it
-// (found 2026-12-30: five January digests). Everything here is judged at the send time, in India time.
+// What a newsletter or a "What's on" post may say on the day it goes OUT. They are made days or weeks early, so a text
+// that was true while writing ("claim it until 4 January", "Republic Day is coming up") can be wrong when parents read it
+// (found 2026-12-30: five January digests). Everything here is judged at that time, in India time.
 import { istYmd } from "./dates.mjs";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -47,7 +47,7 @@ export function staleDates(text, { at = Date.now(), days = [] } = {}) {
     .filter((n) => n.said.length >= 3)
     .map((n) => ({ ...n, said: n.said.replace(/’/g, "'") }));
   const found = new Map();
-  const add = (d, why) => found.has(d.said.toLowerCase()) || found.set(d.said.toLowerCase(), `“${d.said}” ${why}: the newsletter is sent on ${sayDay(sendYmd)}.`);
+  const add = (d, why) => found.has(d.said.toLowerCase()) || found.set(d.said.toLowerCase(), `“${d.said}” ${why}: this goes out on ${sayDay(sendYmd)}.`);
   // A date in history ("26 January 1950") isn't out of date.
   const yearBefore = istYmd(new Date(at).getTime() - 366 * DAY_MS);
   const passed = (part) => [...datesIn(part, sendYmd).filter((d) => d.ymd < sendYmd && d.ymd > yearBefore), ...gone.filter((n) => part.includes(n.said))];
