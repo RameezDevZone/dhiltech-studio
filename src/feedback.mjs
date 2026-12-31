@@ -1,10 +1,8 @@
-// What people write in an app ("Feedback and suggestions", "Feedback & ideas", a feedback survey), on
-// the ⭐ Reviews tab. Read from the app's own server each time the tab opens: SkillStar's Studio API
-// for an app with "content", any other app's feedback feed (docs/finance.md) otherwise. The app takes
-// out names and contact details first, so nobody here learns who wrote it. Never used in posts and
-// never given to an AI. The only thing kept here is which ones the owner ticked off.
-import { has } from "./brand.mjs";
-import { settings } from "./config.mjs";
+// What families write in SkillStar ("Feedback and suggestions", the feedback survey), on the ⭐ Reviews tab. Read from
+// SkillStar's Studio API each time the tab opens. The app takes out names and contact details first, so nobody here
+// learns who wrote it. Never used in posts and never given to an AI. The only thing kept here is which ones the owner
+// ticked off. Any other app's feedback is read in its own admin portal, not here (owner's rule, 2026-12-31).
+import { brand, has } from "./brand.mjs";
 import { col } from "./db.mjs";
 import { connected, CONNECT_HELP, skillstar } from "./skillstar.mjs";
 
@@ -17,33 +15,10 @@ const pick = {
   ...Object.fromEntries(["suggestion", "problem", "praise", "survey"].map((k) => [k, (i) => i.kind === k])),
 };
 
-/** The app's own feed: the address in Settings, or the one beside its sales feed (…/studio/<any>/sales → …/studio/feedback). */
-export function feedbackFeed() {
-  const sales = String(settings.sales?.url || "").trim();
-  const beside = /\/studio\/[^/]+\/sales\/?$/.test(sales) ? sales.replace(/\/[^/]+\/sales\/?$/, "/feedback") : "";
-  return { url: String(settings.feedback?.url || "").trim() || beside, token: String(settings.sales?.token || "").trim() };
-}
-
-async function readFeed({ url, token }) {
-  const u = new URL(url);
-  if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname)) throw new Error("The feedback feed's address must start with https://.");
-  // No redirects: the token must only ever reach the address the owner typed.
-  const res = await fetch(u, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) })
-    .catch(() => { throw new Error("The app's server did not answer. Try again in a minute."); });
-  if (res.status === 401) throw new Error("The app refused the token (Settings → Sales).");
-  if (res.status === 404) throw new Error("The app's server has no feedback feed yet. It comes with its next update.");
-  if (!res.ok) throw new Error(`The app's server answered ${res.status}.`);
-  const data = await res.json();
-  if (!Array.isArray(data?.items)) throw new Error("The app's answer has no list of feedback.");
-  return data;
-}
-
-const FEED_HELP = "Not connected yet. Settings → Sales: fill in the app's sales feed and its token. Feedback is read from the same server.";
-
 export async function feedbackOverview({ filter = "new" } = {}) {
-  const own = has("content") ? null : feedbackFeed();
-  if (own ? !(own.url && own.token) : !connected()) return { connected: false, help: own ? FEED_HELP : CONNECT_HELP };
-  const data = await (own ? readFeed(own) : skillstar.feedback());
+  if (!has("content")) return { connected: false, help: `What people write in ${brand.name} is read in its own admin portal.` };
+  if (!connected()) return { connected: false, help: CONNECT_HELP };
+  const data = await skillstar.feedback();
   const done = new Set((await (await col("family_feedback_done")).find({}, { projection: { _id: 1 } }).toArray()).map((d) => d._id));
   const items = (data.items || []).map((i) => ({
     id: String(i.id),

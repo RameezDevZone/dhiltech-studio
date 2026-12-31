@@ -2057,7 +2057,7 @@ async function renderFeedback() {
 }
 
 async function renderReviews() {
-  renderFeedback();
+  if (has("content")) renderFeedback(); // another app's feedback is in its own admin portal
   const o = await api(`/reviews?filter=${encodeURIComponent(reviewsFilter)}`);
   $("#reviewsSync").disabled = o.running || !o.configured;
   $("#reviewsSync").textContent = o.running ? "⏳ Collecting…" : "⭐ Collect now";

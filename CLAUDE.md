@@ -12,6 +12,8 @@ keep true when changing it. Working on SkillStar? Read `apps/skillstar/CLAUDE.md
 - **Never `if (id === "skillstar")`.** Differences live in the profile (`apps/<id>/app.json`, `src/registry.mjs`) or behind a feature:
   `has("exams" | "content" | "family" | "heritage")`, in `src/brand.mjs` and `web/core.js`.
 - Texts, prompts, descriptions and hints name `brand.name`. A test checks that DHIL Ludo's tools and prompts never say SkillStar.
+- **Studio is for promotion, ASO and SEO; an app's admin work is in its own admin portal** (owner's rule, 2026-12-31): no player
+  lists here, and DHIL Ludo's feedback is read there. SkillStar's feedback (`src/feedback.mjs`) and the company's Finance stay.
 - Data: one database per app (`<company db>_<app_id>`) + the company one (apps, shared settings). Files: `library/<app>/…`.
   Settings marked `shared: true` (AI keys, storage) are the company's; social accounts never are.
 - Requests carry `X-Studio-App` or `?app=`; MCP is `/mcp/<app>`, one app per connection.

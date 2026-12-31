@@ -107,8 +107,6 @@ export const SETTINGS_SCHEMA = [
   f("Sales", "sales.url", "sales.url", "Sales feed", { default: "", help: "Where Finance reads this app's purchases (docs/finance.md). It sends no names, emails or player ids." }),
   f("Sales", "sales.token", "sales.token", "Sales feed token", { type: "secret", help: "The app's server checks it. Blank = the SkillStar Studio token, for SkillStar's own feed." }),
 
-  f("Sales", "feedback.url", "feedback.url", "Feedback feed (optional)", { default: "", help: "Where ⭐ Reviews reads what people write in the app. Blank = beside the sales feed, with the same token. It sends no names, emails or ids." }),
-
   f("Capture", "capture.base", "captureBaseUrl", "Capture screens from", { default: "", env: "STUDIO_CAPTURE_BASE_URL", help: "QA only, so live data is never touched." }),
   f("Capture", "capture.email", "captureEmail", "QA account email", { env: "STUDIO_CAPTURE_EMAIL" }),
   f("Capture", "capture.password", "capturePassword", "QA account password", { type: "secret", env: "STUDIO_CAPTURE_PASSWORD" }),
