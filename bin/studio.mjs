@@ -14,6 +14,7 @@
 //   studio auth meta --token T   connect Instagram + Facebook (or use Settings)
 //   studio plan-week [YYYY-MM-DD]
 //   studio publish <post-id>     publish an approved post now
+//   studio ads-import <folder> --app <id>   ad videos and their texts from creatives.json (docs/ads.md)
 //   studio render <spec.json>    render a poster ({template,data,formats,langs}) or video ({storyboard})
 import { spawnSync } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
@@ -57,6 +58,14 @@ async function main() {
       await booted();
       const { importLudoPosts } = await import("../src/importLudo.mjs");
       console.log(await importLudoPosts(...positionals.slice(0, 2).map((f) => readFileSync(f, "utf8"))));
+      await done();
+      return;
+    }
+    case "ads-import": {
+      if (!positionals[0]) throw new Error("Which folder? studio ads-import <folder> --app <id>");
+      await booted();
+      const { importFolder } = await import("../src/ads/creatives.mjs");
+      await importFolder(path.resolve(positionals[0]), { log: console.log });
       await done();
       return;
     }

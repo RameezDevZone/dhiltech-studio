@@ -48,6 +48,7 @@ reached from a container on Windows or Mac, so run it as above for Phone studio.
 | 🛠️ SEO tools | Page audit, target searches, structured data, `llms.txt`, titles and descriptions, article briefs |
 | 🔎 Search | Daily check of the website in search engines and AI answers, IndexNow, Bing ([more](docs/search.md)) |
 | 📈 Results · 💬 Comments · ⭐ Reviews | What worked; replies drafted by AI, sent only when you click; what families write in SkillStar itself |
+| 📣 Ads | What the app's own ads bring in (AdMob, AdSense), the videos and words for adverts you pay for and where each fits, what campaigns cost, and what to check first ([more](docs/ads.md)) |
 | 💰 Finance | Sales from every app, AdSense and AdMob, bills, payouts, and the figures for GST returns, with the steps to file them ([more](docs/finance.md)) |
 | 📰 Content · 🏆 Challenges · 👧 Family photos | SkillStar only ([more](apps/skillstar/docs/skillstar.md)) |
 

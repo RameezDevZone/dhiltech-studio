@@ -14,6 +14,7 @@ import path from "node:path";
 
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 
+import { adsRoutes } from "./ads/routes.mjs";
 import { addQueries, listQueries, removeQuery, runAiVisibility, suggestQueries } from "./aiVisibility.mjs";
 import { loadApps } from "./apps.mjs";
 import { asoRunning, checkRanks, nextAsoCheck } from "./aso.mjs";
@@ -350,17 +351,20 @@ async function handleOauth(req, res, url) {
 
 // 💰 Finance reads AdSense and AdMob with the owner's own Google sign-in: the company's, not an app's.
 async function financeOauth(res, url, step) {
-  const back = (msg) => redirect(res, `/?tab=finance&msg=${encodeURIComponent(msg)}`);
+  // 📣 Ads starts the same sign-in and wants the owner back on its own page. Only an app's id is taken from the address.
+  let ads = step === "start" && url.searchParams.get("app");
+  const back = (msg) => redirect(res, `/?${hasApp(ads) ? `app=${ads}&tab=ads` : "tab=finance"}&msg=${encodeURIComponent(msg)}`);
   try {
     if (step === "start") {
       const { verifier, challenge } = pkce();
       const state = randomState();
-      oauthStates.set(state, { platform: "google-ads", verifier, exp: Date.now() + 10 * 60 * 1000 });
+      oauthStates.set(state, { platform: "google-ads", verifier, ads, exp: Date.now() + 10 * 60 * 1000 });
       return redirect(res, await adsAuthUrl({ state, challenge }));
     }
     const key = url.searchParams.get("state") || "";
     const st = oauthStates.get(key);
     oauthStates.delete(key);
+    ads = st?.ads;
     if (!st || st.platform !== "google-ads" || st.exp < Date.now()) throw new Error("this sign-in link expired. Click Connect again.");
     if (url.searchParams.get("error")) throw new Error(url.searchParams.get("error"));
     await finishAds({ code: url.searchParams.get("code"), verifier: st.verifier });
@@ -687,6 +691,8 @@ async function api(req, res, url) {
 
   // 🎬 Phone studio, ✨ AI posters, 🎤 UGC, 🏪 ASO, SEO tools (serverStudio.mjs).
   if (await studioRoutes({ req, res, url, method, parts, send, body, receiveFile, startJob, jobs: jobs.value })) return;
+
+  if (await adsRoutes({ req, res, url, method, parts, send, body, receiveFile, startJob, jobs: jobs.value })) return;
 
   // 📰 Content, 🏆 Challenges, important days, ✨ Plan this day, YouTube privacy (serverContent.mjs).
   {

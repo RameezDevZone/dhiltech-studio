@@ -46,14 +46,15 @@ export async function disconnectAds() {
   if (t) await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: t.refresh }), signal: AbortSignal.timeout(15_000) }).catch(() => {});
   await saveSecret("google-token", null);
 }
-async function call(token, url, body) {
+// call, accessToken and parts are 📣 Ads' too (src/ads/earnings.mjs): one sign-in, read-only, for both.
+export async function call(token, url, body) {
   const res = await fetch(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(40_000) });
   const json = await res.json().catch(() => ({}));
   const err = (Array.isArray(json) ? json[0] : json)?.error;
   if (!res.ok || err) throw new Error(err?.message || `Google answered ${res.status}`);
   return json;
 }
-async function accessToken() {
+export async function accessToken() {
   const t = await readSecret("google-token");
   if (!t) throw new Error("Google isn't connected.");
   return (await tokenCall({ refresh_token: t.refresh, grant_type: "refresh_token" })).access_token;
@@ -85,7 +86,7 @@ export function admobRows(answer, currency) {
 }
 
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
-const parts = (d) => ({ year: Number(d.slice(0, 4)), month: Number(d.slice(5, 7)), day: Number(d.slice(8, 10)) });
+export const parts = (d) => ({ year: Number(d.slice(0, 4)), month: Number(d.slice(5, 7)), day: Number(d.slice(8, 10)) });
 
 export async function syncGoogle({ step, now = new Date() }) {
   if (!(await readSecret("google-token"))) return;

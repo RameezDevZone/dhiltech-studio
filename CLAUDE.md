@@ -40,6 +40,14 @@ keep true when changing it. Working on SkillStar? Read `apps/skillstar/CLAUDE.md
 - `filing.mjs`: which returns exist and the clicks on gst.gov.in. Change a step only after checking the portal's own guide.
 - It prepares, it never files. It never wakes the host. No real figures, GSTIN or account ids in this repo.
 
+## Ads (`src/ads/`, docs/ads.md)
+- One app's, unlike Finance, but with Finance's Google sign-in (`googleAds.mjs`): read-only, read on a click, cached in the app's
+  database. Never in MCP, never to an AI. Finance's own figures stay separate.
+- An app is found by its store ids (AdMob) and its domain (AdSense), never by name. Amounts are estimates, and the page says so.
+- Rates come from sums. "Worth a look" is fixed rules with a reason and a minimum: no benchmark we can't source.
+- Limits and policy lines (`places.mjs`, `checklist.mjs`) are the platforms': change one only after reading its page.
+- Campaign numbers are typed in: null is not zero, currencies are never added. The Studio buys and changes no advert.
+
 ## Phone (`src/phone.mjs`)
 - adb arguments are arrays, serials, packages and typed text are checked: never build a shell string from input.
 - Only `studio-rec-*` files are deleted from a phone, and only the Studio's own `screenrecord` is stopped.

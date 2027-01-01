@@ -103,6 +103,7 @@
   "features": [
     "heritage"
   ],
+  "adSwitch": "https://admin-ludo.dhiltech.com/ads",
   "finance": { "sac": "998439", "rate": 18, "what": "Online game" },
   "settings": {
     "search.property": "sc-domain:ludo.dhiltech.com",
